@@ -30,7 +30,7 @@
 
 use Glpi\Plugin\Hooks;
 
-define ('PLUGIN_ESCALADE_VERSION', '2.9.3');
+define ('PLUGIN_ESCALADE_VERSION', '2.9.4');
 
 // Minimal GLPI version, inclusive
 define("PLUGIN_ESCALADE_MIN_GLPI", "10.0.0");
@@ -144,6 +144,7 @@ function plugin_init_escalade() {
             'PluginEscaladeTicket', 'filter_actors',
          ];
       }
+
       // == Interface links ==
       if (Session::haveRight('config', UPDATE)) {
          $PLUGIN_HOOKS['config_page']['escalade'] = 'front/config.form.php';
