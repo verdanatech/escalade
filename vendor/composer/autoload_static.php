@@ -4,8 +4,22 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitece04c20a86a3943f605dd02c5c94c7e
+class ComposerStaticInitaf349a56b649fbd5c677dab0df5808b8
 {
+    public static $prefixLengthsPsr4 = array (
+        'G' => 
+        array (
+            'GlpiPlugin\\Escalade\\Tests\\' => 26,
+        ),
+    );
+
+    public static $prefixDirsPsr4 = array (
+        'GlpiPlugin\\Escalade\\Tests\\' => 
+        array (
+            0 => __DIR__ . '/../..' . '/tests',
+        ),
+    );
+
     public static $classMap = array (
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
     );
@@ -13,7 +27,9 @@ class ComposerStaticInitece04c20a86a3943f605dd02c5c94c7e
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->classMap = ComposerStaticInitece04c20a86a3943f605dd02c5c94c7e::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitaf349a56b649fbd5c677dab0df5808b8::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitaf349a56b649fbd5c677dab0df5808b8::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInitaf349a56b649fbd5c677dab0df5808b8::$classMap;
 
         }, null, ClassLoader::class);
     }

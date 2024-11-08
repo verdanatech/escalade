@@ -38,26 +38,11 @@ class PluginEscaladeTicket
 {
     public static function pre_item_update(CommonDBTM $item)
     {
-        //only if update is related to Group assign operation and _from_assignment
-        if (
-            !empty(array_filter(
-                $item->input['_actors']['assign'] ?? [],
-                fn ($actor) => $actor['itemtype'] == 'Group'
-            )) && (
-                isset($item->input['_from_assignment'])
-                && $item->input['_from_assignment']
-            )
-        ) {
-            //handle status behavior
-            if ($_SESSION['plugins']['escalade']['config']['ticket_last_status'] != -1) {
-                $item->input['status'] = $_SESSION['plugins']['escalade']['config']['ticket_last_status'];
-            }
-        }
-
         if (isset($input['_itil_assign'])) {
             $item->input['_do_not_compute_status'] = true;
         }
         $config = $_SESSION['plugins']['escalade']['config'];
+        $old_groups = [];
 
         // Get actual actors for the ticket
         if ($item instanceof Ticket) {
@@ -71,36 +56,59 @@ class PluginEscaladeTicket
                 []
             );
 
-            // Get deletion rights for each type of actor
-            $deletion_rights = [
-                User::getType() => [
-                    'requester' => $config['remove_delete_requester_user_btn'],
-                    'observer' => $config['remove_delete_watcher_user_btn'],
-                    'assign' => $config['remove_delete_assign_user_btn'],
-                ],
-                Group::getType() => [
-                    'requester' => $config['remove_delete_requester_group_btn'],
-                    'observer' => $config['remove_delete_watcher_group_btn'],
-                    'assign' => $config['remove_delete_assign_group_btn'],
-                ],
-                Supplier::getType() => [
-                    'assign' => $config['remove_delete_assign_supplier_btn'],
-                ],
-            ];
-
-            if (!isset($item->input['_actors'])) {
-                $item->input['_actors'] = $item->fields['_actors'];
-            } else {
-                // Iteration through actor types and verification of deletion rights
-                foreach ($ticket_actors as $type => $actors) {
-                    foreach ($actors as $actor) {
-                        // If the actor has been deleted and deletion is forbidden, it is readjusted to simulate a non-deletion
-                        if ($deletion_rights[$actor['itemtype']][$type] == 0) {
-                            $item->input['_actors'][$type][] = $actor;
-                        }
+            $old_groups = array_filter($ticket_actors['assign'], function ($actor) {
+                return isset($actor['itemtype']) && $actor['itemtype'] === 'Group';
+            });
+        }
+        if (!isset($item->input['actortype'])) {
+            $groups = new Group_Ticket();
+            $groups = $groups->find(['tickets_id' => $item->getID(), 'type' => CommonITILActor::ASSIGN]);
+            if (!empty($item->input['_actors'])) {
+                foreach ($item->input['_actors']['assign'] as $actors) {
+                    if ($actors['itemtype'] == 'Group' && !in_array($actors['items_id'], $groups)) {
+                        $item->input['groups_id'] = $actors['items_id'];
+                        $item->input['actortype'] = CommonITILActor::ASSIGN;
                     }
                 }
             }
+        }
+        if (
+            isset($item->input['_actors']['assign'])
+        ) {
+            $new_groups = array_filter($item->input['_actors']['assign'], function ($actor) {
+                return isset($actor['itemtype']) && $actor['itemtype'] === 'Group';
+            });
+            if (
+                (isset($item->input['actortype']) && $item->input['actortype'] == CommonITILActor::ASSIGN) &&
+                (
+                    count($old_groups) < count($new_groups)
+                )
+            ) {
+                //disable notification to prevent notification for old AND new group
+                $item->input['_disablenotif'] = true;
+                if ($_SESSION['plugins']['escalade']['config']['ticket_last_status'] != -1) {
+                    $item->input['_do_not_compute_status'] = true;
+                    $item->input['status'] = $_SESSION['plugins']['escalade']['config']['ticket_last_status'];
+                }
+                return PluginEscaladeTicket::addHistoryOnAddGroup($item);
+            } else if (count($old_groups) == count($new_groups)) {
+                $old_group_ids = [];
+                foreach ($old_groups as $old_group) {
+                    $old_group_ids[$old_group['items_id']] = true;
+                }
+
+                foreach ($new_groups as $new_group) {
+                    if (!isset($old_group_ids[$new_group['items_id']])) {
+                        $item->input['_disablenotif'] = true;
+                        if ($_SESSION['plugins']['escalade']['config']['ticket_last_status'] != -1) {
+                            $item->input['_do_not_compute_status'] = true;
+                            $item->input['status'] = $_SESSION['plugins']['escalade']['config']['ticket_last_status'];
+                        }
+                        return PluginEscaladeTicket::addHistoryOnAddGroup($item);
+                    }
+                }
+            }
+            return $item;
         }
     }
 
@@ -178,7 +186,7 @@ class PluginEscaladeTicket
             }
 
             self::removeAssignGroups($tickets_id, $first_history['groups_id']);
-            self::removeAssignUsers($tickets_id);
+            self::removeAssignUsers($item);
 
             //set session var to prevent double task message
             $_SESSION['plugin_escalade']['solution'] = true;
@@ -299,24 +307,12 @@ class PluginEscaladeTicket
         }
 
         //if group sent is not an assign group, return
-        if ($item->input['type'] != CommonITILActor::ASSIGN) {
+        if ($item->input['actortype'] != CommonITILActor::ASSIGN) {
             return;
         }
 
-        $tickets_id = $item->input['tickets_id'];
+        $tickets_id = $item->input['id'];
         $groups_id  = $item->input['groups_id'];
-
-        //if group already assigned, return
-        $group_ticket = new Group_Ticket();
-        $condition = [
-            'tickets_id' => $tickets_id,
-            'groups_id'  => $groups_id,
-            'type'       => CommonITILActor::ASSIGN
-        ];
-        if ($group_ticket->find($condition)) {
-            unset($_SESSION['plugin_escalade']['keep_users']);
-            return;
-        }
 
         $item->fields['status'] = CommonITILObject::ASSIGNED;
 
@@ -365,7 +361,7 @@ class PluginEscaladeTicket
         }
 
         //remove old user(s) (pass if user added by new ticket)
-        self::removeAssignUsers($tickets_id);
+        self::removeAssignUsers($item);
 
         //add a task to inform the escalation (pass if solution)
         if (isset($_SESSION['plugin_escalade']['solution'])) {
@@ -450,14 +446,14 @@ class PluginEscaladeTicket
             isset($ticket->input['_users_id_assign'])
             && $ticket->input['_users_id_assign'] > 0
             && (!isset($ticket->input['_groups_id_assign'])
-                || $ticket->input['_groups_id_assign'] <= 0)
+                || empty($ticket->input['_groups_id_assign']))
         ) {
             if ($_SESSION['plugins']['escalade']['config']['use_assign_user_group'] == 1) {
                 // First group
                 $ticket->input['_groups_id_assign']
                     = PluginEscaladeUser::getTechnicianGroup(
                         $ticket->input['entities_id'],
-                        $ticket->input['_users_id_assign'],
+                        current($ticket->input['_users_id_assign']),
                         true
                     );
                 //prevent adding empty group
@@ -488,7 +484,7 @@ class PluginEscaladeTicket
      * @param  int $groups_id  the group to assign
      * @return void
      */
-    public static function climb_group($tickets_id, $groups_id, $full_history = false)
+    public static function climb_group($tickets_id, $groups_id)
     {
         //don't add group if already exist for this ticket
         $group_ticket = new Group_Ticket();
@@ -498,36 +494,28 @@ class PluginEscaladeTicket
             'type'       => CommonITILActor::ASSIGN
         ];
         if (!$group_ticket->find($condition)) {
-            // add group to ticket
-            $group_ticket_input = [
-                'type'       => CommonITILActor::ASSIGN,
-                'groups_id'  => $groups_id,
-                'tickets_id' => $tickets_id,
-                '_plugin_escalade_no_history' => true, // Prevent a duplicated task to be added
+            $ticket = new Ticket();
+            $ticket->getFromDB($tickets_id);
+
+            // Update the ticket with actor data in order to execute the necessary rules
+            $_form_object = [
+                '_do_not_compute_status' => true,
             ];
-
-            //handle status behavior
             if ($_SESSION['plugins']['escalade']['config']['ticket_last_status'] != -1) {
-                $group_ticket_input['_from_object']['status'] = $_SESSION['plugins']['escalade']['config']['ticket_last_status'];
+                $_form_object['status'] = $_SESSION['plugins']['escalade']['config']['ticket_last_status'];
             }
-
-            $group_ticket_input['_from_object']['_do_not_compute_status'] = true;
-
-            $group_ticket = new Group_Ticket();
-            $group_ticket->add($group_ticket_input);
+            $ticket_details = $_POST['ticket_details'] ?? $_GET['ticket_details'] ?? [];
+            $updates_ticket = new Ticket();
+            $updates_ticket->update($ticket_details + [
+                '_actors' => PluginEscaladeTicket::getTicketFieldsWithActors($tickets_id, $groups_id),
+                '_plugin_escalade_no_history' => false,
+                'actortype' => CommonITILActor::ASSIGN,
+                'groups_id' => $groups_id,
+                '_form_object' => $_form_object,
+            ]);
         }
 
-        if (!$full_history) {
-            Html::back();
-        } else {
-            //reload parent window and close popup
-            echo "<script type='text/javascript'>
-            if (window.opener && !window.opener.closed) {
-               window.opener.location.reload();
-            }
-            window.close();
-         </script>";
-        }
+        Html::back();
     }
 
 
@@ -559,10 +547,10 @@ class PluginEscaladeTicket
 
     /**
      * Clean all assigned users for the ticket
-     * @param  int $tickets_id
+     * @param  CommonDBTM $item the ticket object
      * @return void
      */
-    public static function removeAssignUsers($tickets_id, $keep_users_id = false, $type = CommonITILActor::ASSIGN)
+    public static function removeAssignUsers($item, $keep_users_id = false, $type = CommonITILActor::ASSIGN)
     {
         if (
             $_SESSION['plugins']['escalade']['config']['remove_tech'] == false
@@ -577,6 +565,8 @@ class PluginEscaladeTicket
             return true;
         }
 
+        $tickets_id = $item->input['id'] ?? $item->fields['id'];
+
         $where_keep = [
             'tickets_id' => $tickets_id,
             'type' => $type
@@ -584,6 +574,11 @@ class PluginEscaladeTicket
         if ($keep_users_id !== false) {
             $where_keep[] = ['NOT' => ['users_id' => $keep_users_id]];
         }
+
+        $types = [
+            CommonITILActor::ASSIGN => 'assign',
+            CommonITILActor::REQUESTER => 'requester'
+        ];
 
         $ticket_user = new Ticket_User();
         $found = $ticket_user->find($where_keep);
@@ -599,6 +594,17 @@ class PluginEscaladeTicket
 
             //delete user
             $ticket_user->delete(['id' => $id]);
+
+            if (isset($item->input['_actors'])) {
+                foreach ($item->input['_actors'][$types[$type]] as $key => $actor) {
+                    if (
+                        $actor['items_id'] == $tu['users_id']
+                        && $actor['itemtype'] == User::class
+                    ) {
+                        unset($item->input['_actors'][$types[$type]][$key]);
+                    }
+                }
+            }
         }
 
         //clean session var (to prevent users be keeped post to this ticket update)
@@ -623,7 +629,7 @@ class PluginEscaladeTicket
         $ticket->getFromDB($tickets_id);
         $groups_id = [];
 
-        self::removeAssignUsers($tickets_id, $users_id, $type);
+        self::removeAssignUsers($ticket, $users_id, $type);
 
         // == Add user groups on modification ==
         //check this plugin config
@@ -1018,6 +1024,70 @@ class PluginEscaladeTicket
         return $itemtypes;
     }
 
+    /**
+     * Get ticket field with actors inputs
+     *
+     * @param int $tickets_id
+     * @param int $group_id
+     *
+     * @return array
+     */
+    public static function getTicketFieldsWithActors($tickets_id, $group_id)
+    {
+        $ticket = new Ticket();
+        $link_class = [
+            'User' => new $ticket->userlinkclass(),
+            'Group' => new $ticket->grouplinkclass(),
+            'Supplier' => new $ticket->supplierlinkclass(),
+        ];
+        $ticket_actors = [];
+        $actor_types = [
+            CommonITILActor::ASSIGN => 'assign',
+            CommonITILActor::OBSERVER => 'observer',
+            CommonITILActor::REQUESTER => 'requester',
+        ];
+
+        foreach ($link_class as $itemtype => $class) {
+            $ticket_actor = $class->getActors($tickets_id);
+            foreach ($ticket_actor as $type => $value) {
+                $actors_input = [];
+                foreach ($value as $val) {
+                    $actors_input[] = [
+                        'itemtype' => $itemtype,
+                        'items_id' => $val[strtolower($itemtype . 's_id')],
+                        'alternative_email' => $val['alternative_email'] ?? '',
+                    ];
+                }
+                $actortype = $actor_types[$type] ?? '';
+                if ($actortype) {
+                    $ticket_actors[$itemtype][$actortype] = $actors_input;
+                }
+            }
+        }
+        $ticket_actors['Group']['assign'][] = [
+            'itemtype' => 'Group',
+            'items_id' => $group_id,
+        ];
+
+        $_actors['assign'] = array_merge(
+            $ticket_actors['User']['assign'] ?? [],
+            $ticket_actors['Group']['assign'] ?? [],
+            $ticket_actors['Supplier']['assign'] ?? []
+        );
+        $_actors['observer'] = array_merge(
+            $ticket_actors['User']['observer'] ?? [],
+            $ticket_actors['Group']['observer'] ?? [],
+            $ticket_actors['Supplier']['observer'] ?? []
+        );
+        $_actors['requester'] = array_merge(
+            $ticket_actors['User']['requester'] ?? [],
+            $ticket_actors['Group']['requester'] ?? [],
+            $ticket_actors['Supplier']['requester'] ?? []
+        );
+
+        return $_actors;
+    }
+
     public function showForm($ID, $options = [])
     {
         $tickets_id = $options["parent"]->getID();
@@ -1045,6 +1115,7 @@ class PluginEscaladeTicket
         TemplateRenderer::getInstance()->display('@escalade/escalade_form.html.twig', [
             'action'          => PLUGIN_ESCALADE_WEBDIR . '/front/ticket.form.php',
             'ticket'          => $options['parent'],
+            'assign_me_as_observer' => $config->fields['assign_me_as_observer'],
             'assigned_groups' => $assigned_groups,
             'condition'     => $condition,
         ]);

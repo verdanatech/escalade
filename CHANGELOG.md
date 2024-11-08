@@ -5,6 +5,41 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [unrelease] -
+
+## [2.9.9] - 2024-09-10
+
+### Fixed
+
+- Correction of the task message generated during escalation
+- Fix task not added when escalating with history
+- Fix escalating with history
+- Fix ```status``` after escalation
+- Prevent anonymous user to be deleted during escalation
+
+## [2.9.8] - 2024-07-15
+
+### Fixed
+
+- Prevent an escalation when a ticket is updated
+
+### Changed
+
+- Full history window (now is a modal)
+
+## [2.9.7] - 2024-07-04
+
+### Added
+
+- Add config option for default assignation
+
+### Fixed
+
+- Fix rules execution before escalation
+- Set ```assign as observer``` unchecked by default
+- Fixed ```blocking of user deletion```
+- Fix ```use technician group``` option
+
 ## [2.9.6] - 2024-05-17
 
 ### Fixed
