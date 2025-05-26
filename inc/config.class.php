@@ -41,7 +41,7 @@ class PluginEscaladeConfig extends CommonDBTM
      * Summary of showForm
      * @param mixed $ID
      * @param mixed $options
-     * @return void
+     * @return bool
      */
     public function showForm($ID, $options = [])
     {
@@ -357,6 +357,7 @@ class PluginEscaladeConfig extends CommonDBTM
         $options['candel']       = false;
         $this->showFormButtons($options);
         echo "</div>";
+        return true;
     }
 
     public static function loadInSession()
@@ -372,21 +373,21 @@ class PluginEscaladeConfig extends CommonDBTM
         ) {
             $user = new PluginEscaladeUser();
             if ($user->getFromDBByCrit(['users_id' => $_SESSION['glpiID']])) {
-               //if a bypass is defined for user
-                if ($user->fields['use_filter_assign_group']) {
+                //if a bypass is defined for user
+                if ($user->fields['bypass_filter_assign_group']) {
                     $config->fields['use_filter_assign_group'] = 0;
                 }
             }
         }
 
-        $_SESSION['plugins']['escalade']['config'] = $config->fields;
+        $_SESSION['glpi_plugins']['escalade']['config'] = $config->fields;
     }
 
     public static function dropdownGenericStatus($itemtype, $name, $rand, $value = CommonITILObject::INCOMING)
     {
         $item = new $itemtype();
 
-        $tab[-1] = __("Don't change", "escalade");
+        $tab[PluginEscaladeTicket::MANAGED_BY_CORE] = __("Default (not managed by plugin)", "escalade");
 
         $i = 1;
         foreach ($item->getAllStatusArray(false) as $status) {

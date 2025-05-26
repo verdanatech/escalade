@@ -7,6 +7,48 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [unrelease] -
 
+
+## [2.9.13] - 2025-03-31
+
+- Fix `show_history` option when using the `Escalate` button.
+- Fix `use_assign_user_group` option wich delete assing users
+
+## [2.9.12] - 2025-03-20
+
+### Fixed
+
+- Calculation of status when a technician self-assigns to a ticket
+- Fixed `Bypass filtering on the groups assignment` option
+- Fixed technician deletion when ticket updated
+- Fixed `Ticket status after an escalation` option
+- Do not perform escalation when mandatory ticket fields are missing
+
+## [2.9.11] - 2025-03-11
+
+### Fixed
+
+- Ensure that when several technicians are assigned, they are treated correctly during the escalation.
+- Redirect users without ticket rights after escalation.
+- Fix private task added when ticket mandatory fields are not filled
+- Remove redundant notifications
+- Fixed assignment of requester group to ticket
+- Ensure plugin works seamlessly in external contexts (e.g., from plugins)
+- Fixed `Close cloned tickets at the same time` option
+- Fixed `Bypass filtering on the groups assignment` option
+- Rename the option **"Don't change"** to **"Default (not managed by plugin)"** for the **"Ticket status after an escalation"** setting to reduce ambiguity.
+- Remove the user when a ticket escalates to a group with `remote_tech option` set to `true`
+
+### Security
+
+- Check permissions before displaying group history or escalating access
+- Prevents undefined index `comment` when escalating
+
+## [2.9.10] - 2024-11-27
+
+### Fixed
+
+- Remove redundant notifications
+
 ## [2.9.9] - 2024-09-10
 
 ### Fixed

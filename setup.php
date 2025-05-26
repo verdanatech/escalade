@@ -30,7 +30,7 @@
 
 use Glpi\Plugin\Hooks;
 
-define('PLUGIN_ESCALADE_VERSION', '2.9.9');
+define('PLUGIN_ESCALADE_VERSION', '2.9.13');
 
 // Minimal GLPI version, inclusive
 define("PLUGIN_ESCALADE_MIN_GLPI", "10.0.11");
@@ -55,64 +55,64 @@ function plugin_init_escalade()
     global $PLUGIN_HOOKS, $DB;
 
     $PLUGIN_HOOKS['csrf_compliant']['escalade'] = true;
-
-    if ((isset($_SESSION['glpiID']) || isCommandLine()) && Plugin::isPluginActive('escalade')) {
-       //load config in session
+    if (Plugin::isPluginActive('escalade')) {
         if ($DB->tableExists("glpi_plugin_escalade_configs")) {
+            //load config in session
             PluginEscaladeConfig::loadInSession();
+            if (isset($_SESSION['glpiID']) || isCommandLine()) {
+                // == Load js scripts ==
+                if (isset($_SESSION['glpi_plugins']['escalade']['config'])) {
+                    $escalade_config = $_SESSION['glpi_plugins']['escalade']['config'];
 
-           // == Load js scripts ==
-            if (isset($_SESSION['plugins']['escalade']['config'])) {
-                $escalade_config = $_SESSION['plugins']['escalade']['config'];
+                    $PLUGIN_HOOKS['add_javascript']['escalade'][] = 'js/function.js';
 
-                $PLUGIN_HOOKS['add_javascript']['escalade'][] = 'js/function.js';
-
-                // on central page
-                if (strpos($_SERVER['REQUEST_URI'] ?? '', "central.php") !== false) {
-                   //history and climb feature
-                    if ($escalade_config['show_history']) {
-                        $PLUGIN_HOOKS['add_javascript']['escalade'][] = 'js/central.js.php';
+                    // on central page
+                    if (strpos($_SERVER['REQUEST_URI'] ?? '', "central.php") !== false) {
+                    //history and climb feature
+                        if ($escalade_config['show_history']) {
+                            $PLUGIN_HOOKS['add_javascript']['escalade'][] = 'js/central.js.php';
+                        }
                     }
-                }
 
-                // on ticket page (in edition)
-                if (
-                    (strpos($_SERVER['REQUEST_URI'] ?? '', "ticket.form.php") !== false
-                    || strpos($_SERVER['REQUEST_URI'] ?? '', "problem.form.php") !== false
-                    || strpos($_SERVER['REQUEST_URI'] ?? '', "change.form.php") !== false) && isset($_GET['id'])
-                ) {
+                    // on ticket page (in edition)
                     if (
-                        !$escalade_config['remove_delete_requester_user_btn']
-                        || !$escalade_config['remove_delete_watcher_user_btn']
-                        || !$escalade_config['remove_delete_assign_user_btn']
-                        || !$escalade_config['remove_delete_requester_group_btn']
-                        || !$escalade_config['remove_delete_watcher_group_btn']
-                        || !$escalade_config['remove_delete_assign_group_btn']
-                        || !$escalade_config['remove_delete_assign_supplier_btn']
+                        (strpos($_SERVER['REQUEST_URI'] ?? '', "ticket.form.php") !== false
+                        || strpos($_SERVER['REQUEST_URI'] ?? '', "problem.form.php") !== false
+                        || strpos($_SERVER['REQUEST_URI'] ?? '', "change.form.php") !== false) && isset($_GET['id'])
                     ) {
-                      //remove btn feature
-                        $PLUGIN_HOOKS['add_javascript']['escalade'][] = 'js/remove_btn.js.php';
+                        if (
+                            !$escalade_config['remove_delete_requester_user_btn']
+                            || !$escalade_config['remove_delete_watcher_user_btn']
+                            || !$escalade_config['remove_delete_assign_user_btn']
+                            || !$escalade_config['remove_delete_requester_group_btn']
+                            || !$escalade_config['remove_delete_watcher_group_btn']
+                            || !$escalade_config['remove_delete_assign_group_btn']
+                            || !$escalade_config['remove_delete_assign_supplier_btn']
+                        ) {
+                        //remove btn feature
+                            $PLUGIN_HOOKS['add_javascript']['escalade'][] = 'js/remove_btn.js.php';
+                        }
                     }
+
+                    // on ticket page (in edition)
+                    if (
+                        strpos($_SERVER['REQUEST_URI'] ?? '', "ticket.form.php") !== false
+                        && isset($_GET['id'])
+                    ) {
+                    //history and climb feature
+                        if ($escalade_config['show_history']) {
+                            $PLUGIN_HOOKS['add_javascript']['escalade'][] = 'js/escalade.js.php';
+                        }
+
+                    //clone ticket feature
+                        if ($escalade_config['cloneandlink_ticket']) {
+                            $PLUGIN_HOOKS['add_javascript']['escalade'][] = 'js/cloneandlink_ticket.js.php';
+                        }
+                    }
+
+                    Plugin::registerClass('PluginEscaladeGroup_Group', ['addtabon' => 'Group']);
+                    Plugin::registerClass('PluginEscaladeUser', ['addtabon' => ['User']]);
                 }
-
-                // on ticket page (in edition)
-                if (
-                    strpos($_SERVER['REQUEST_URI'] ?? '', "ticket.form.php") !== false
-                    && isset($_GET['id'])
-                ) {
-                   //history and climb feature
-                    if ($escalade_config['show_history']) {
-                        $PLUGIN_HOOKS['add_javascript']['escalade'][] = 'js/escalade.js.php';
-                    }
-
-                   //clone ticket feature
-                    if ($escalade_config['cloneandlink_ticket']) {
-                        $PLUGIN_HOOKS['add_javascript']['escalade'][] = 'js/cloneandlink_ticket.js.php';
-                    }
-                }
-
-                Plugin::registerClass('PluginEscaladeGroup_Group', ['addtabon' => 'Group']);
-                Plugin::registerClass('PluginEscaladeUser', ['addtabon' => ['User']]);
             }
         }
 
@@ -145,7 +145,7 @@ function plugin_init_escalade()
         $PLUGIN_HOOKS['item_add']['escalade']['User'] = 'plugin_escalade_item_add_user';
 
        //filter group feature
-        if ($escalade_config['use_filter_assign_group']) {
+        if ($escalade_config['use_filter_assign_group'] ?? false) {
             $PLUGIN_HOOKS[Hooks::FILTER_ACTORS]['escalade'] = [
                 'PluginEscaladeTicket', 'filter_actors',
             ];
