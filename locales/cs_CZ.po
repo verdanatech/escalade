@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GLPI Plugin - Escalade\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-03-13 00:44+0000\n"
+"POT-Creation-Date: 2025-05-23 00:48+0000\n"
 "PO-Revision-Date: 2015-09-18 09:48+0000\n"
 "Last-Translator: Cédric Anne, 2018,2023\n"
 "Language-Team: Czech (Czech Republic) (http://app.transifex.com/teclib/glpi-project-plugin-escalade/language/cs_CZ/)\n"
@@ -40,7 +40,7 @@ msgstr "Přiřadit vedoucího technika kategorii při změně kategorie požadav
 msgid "Assign ticket to initial group on solve ticket"
 msgstr "Při řešení požadavku ho přiřadit prvotní skupině"
 
-#: inc/user.class.php:139
+#: inc/user.class.php:139 hook.php:586 hook.php:605
 msgid "Bypass filtering on the groups assignment"
 msgstr "Vynechat filtrování přiřazení skupin"
 
@@ -72,39 +72,39 @@ msgstr ""
 msgid "Display delete button"
 msgstr "Zobrazit tlačítko mazání"
 
-#: inc/config.class.php:347 hook.php:586 hook.php:605
+#: inc/config.class.php:347
 msgid "Enable filtering on the groups assignment"
 msgstr "Filtrovat dle přiřazení skupin"
 
-#: inc/ticket.class.php:905
+#: inc/ticket.class.php:936
 msgid "Error : adding actors (group)"
 msgstr "Chyba: přidávání řešitelů (skupina)"
 
-#: inc/ticket.class.php:896
+#: inc/ticket.class.php:927
 msgid "Error : adding actors (user)"
 msgstr "Chyba: přidávání řešitelů (uživatel)"
 
-#: inc/ticket.class.php:915
+#: inc/ticket.class.php:946
 msgid "Error : adding documents"
 msgstr "Chyba: přidávání dokumentů"
 
-#: inc/ticket.class.php:885
+#: inc/ticket.class.php:916
 msgid "Error : adding followups"
 msgstr "Chyba: přidávání doplňující zprávy"
 
-#: inc/ticket.class.php:868
+#: inc/ticket.class.php:899
 msgid "Error : adding link between the two tickets"
 msgstr "Chyba: přidávání propojení mezi dvěma požadavky"
 
-#: inc/ticket.class.php:855
+#: inc/ticket.class.php:886
 msgid "Error : adding new ticket"
 msgstr "Chyba: přidávání nového požadavku"
 
-#: inc/ticket.class.php:839
+#: inc/ticket.class.php:870
 msgid "Error : get old ticket"
 msgstr "Chyba: získání původního požadavku"
 
-#: inc/ticket.class.php:1034 inc/ticket.class.php:1035
+#: inc/ticket.class.php:1065 inc/ticket.class.php:1066
 msgid "Escalate"
 msgstr ""
 
@@ -112,8 +112,8 @@ msgstr ""
 msgid "Escalate ticket"
 msgstr ""
 
-#: inc/user.class.php:179 inc/group_group.class.php:56 setup.php:184
-#: front/config.form.php:57
+#: inc/group_group.class.php:56 inc/user.class.php:179
+#: front/config.form.php:58 setup.php:184
 msgid "Escalation"
 msgstr "Eskalace"
 
@@ -121,7 +121,7 @@ msgstr "Eskalace"
 msgid "Escalation history in tasks"
 msgstr "Historie eskalace v úkolech"
 
-#: inc/ticket.class.php:387 inc/ticket.class.php:518 front/ticket.form.php:86
+#: inc/ticket.class.php:394 inc/ticket.class.php:539
 #, php-format
 msgid "Escalation to the group %s."
 msgstr ""
@@ -176,11 +176,11 @@ msgstr "Uživatel-žadatel úkolu/připomínky"
 msgid "Requester user of the ticket"
 msgstr "Uživatel-žadatel požadavku"
 
-#: inc/ticket.class.php:220
+#: inc/ticket.class.php:222
 msgid "Solution provided, back to the group"
 msgstr "Řešení poskytnuto, zpět ke skupině"
 
-#: inc/ticket.class.php:284
+#: inc/ticket.class.php:286
 msgid "Solution rejected, return to the group"
 msgstr "Řešení odmítnuto, vráceno skupině"
 
@@ -188,7 +188,7 @@ msgstr "Řešení odmítnuto, vráceno skupině"
 msgid "Solve date modification"
 msgstr "Změna data vyřešení"
 
-#: inc/ticket.class.php:879 inc/ticket.class.php:921 inc/ticket.class.php:926
+#: inc/ticket.class.php:910 inc/ticket.class.php:952 inc/ticket.class.php:957
 msgid "This ticket has been cloned from the ticket num"
 msgstr "Tento požadavek byl z požadavku č."
 
@@ -212,7 +212,7 @@ msgstr "Použít skupinu technika"
 msgid "View full history"
 msgstr "Zobrazit úplnou historii"
 
-#: front/ticket.form.php:54
+#: front/ticket.form.php:55
 msgid "You must select a group."
 msgstr ""
 
@@ -228,7 +228,7 @@ msgstr ""
 msgid "full assignation history"
 msgstr "úplná historie přiřazení"
 
-#: ajax/assign_me.php:34 front/climb_group.php:42
+#: ajax/assign_me.php:35 front/climb_group.php:43
 msgid "missing parameters"
 msgstr "chybějící parametry"
 

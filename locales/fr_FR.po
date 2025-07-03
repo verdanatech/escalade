@@ -13,7 +13,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GLPI Plugin - Escalade\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-03-13 00:44+0000\n"
+"POT-Creation-Date: 2025-05-23 00:48+0000\n"
 "PO-Revision-Date: 2015-09-18 09:48+0000\n"
 "Last-Translator: Stanislas <skita@teclib.com>, 2024\n"
 "Language-Team: French (France) (http://app.transifex.com/teclib/glpi-project-plugin-escalade/language/fr_FR/)\n"
@@ -43,7 +43,7 @@ msgstr "Assigner le responsable technique lors d'un changement de catégories"
 msgid "Assign ticket to initial group on solve ticket"
 msgstr "Réassigner le ticket au groupe initial"
 
-#: inc/user.class.php:139
+#: inc/user.class.php:139 hook.php:586 hook.php:605
 msgid "Bypass filtering on the groups assignment"
 msgstr "Outrepasser le filtrage lors de l'assignation de groupes"
 
@@ -75,39 +75,39 @@ msgstr ""
 msgid "Display delete button"
 msgstr "Afficher le bouton de suppression"
 
-#: inc/config.class.php:347 hook.php:586 hook.php:605
+#: inc/config.class.php:347
 msgid "Enable filtering on the groups assignment"
 msgstr "Activer le filtrage sur les groupes d'attribution"
 
-#: inc/ticket.class.php:905
+#: inc/ticket.class.php:936
 msgid "Error : adding actors (group)"
 msgstr "Erreur : ajout des acteurs (groupe)"
 
-#: inc/ticket.class.php:896
+#: inc/ticket.class.php:927
 msgid "Error : adding actors (user)"
 msgstr "Erreur : ajout des acteurs (utilisateur)"
 
-#: inc/ticket.class.php:915
+#: inc/ticket.class.php:946
 msgid "Error : adding documents"
 msgstr "Erreur : ajout des documents"
 
-#: inc/ticket.class.php:885
+#: inc/ticket.class.php:916
 msgid "Error : adding followups"
 msgstr "Erreur: ajout des suivis"
 
-#: inc/ticket.class.php:868
+#: inc/ticket.class.php:899
 msgid "Error : adding link between the two tickets"
 msgstr "Erreur : ajout lien entre les deux tickets"
 
-#: inc/ticket.class.php:855
+#: inc/ticket.class.php:886
 msgid "Error : adding new ticket"
 msgstr "Erreur : ajout du nouveau ticket"
 
-#: inc/ticket.class.php:839
+#: inc/ticket.class.php:870
 msgid "Error : get old ticket"
 msgstr "Erreur : erreur récupération ancien ticket"
 
-#: inc/ticket.class.php:1034 inc/ticket.class.php:1035
+#: inc/ticket.class.php:1065 inc/ticket.class.php:1066
 msgid "Escalate"
 msgstr "Escalader"
 
@@ -115,8 +115,8 @@ msgstr "Escalader"
 msgid "Escalate ticket"
 msgstr "Escalader le ticket"
 
-#: inc/user.class.php:179 inc/group_group.class.php:56 setup.php:184
-#: front/config.form.php:57
+#: inc/group_group.class.php:56 inc/user.class.php:179
+#: front/config.form.php:58 setup.php:184
 msgid "Escalation"
 msgstr "Escalades"
 
@@ -124,7 +124,7 @@ msgstr "Escalades"
 msgid "Escalation history in tasks"
 msgstr "Historique des escalades dans les tâches"
 
-#: inc/ticket.class.php:387 inc/ticket.class.php:518 front/ticket.form.php:86
+#: inc/ticket.class.php:394 inc/ticket.class.php:539
 #, php-format
 msgid "Escalation to the group %s."
 msgstr "Escalade vers le groupe %s."
@@ -179,11 +179,11 @@ msgstr "Utilisateur demandeur de la tâche/rappel"
 msgid "Requester user of the ticket"
 msgstr "Utilisateur demandeur du ticket"
 
-#: inc/ticket.class.php:220
+#: inc/ticket.class.php:222
 msgid "Solution provided, back to the group"
 msgstr "Solution apportée, retour vers le groupe"
 
-#: inc/ticket.class.php:284
+#: inc/ticket.class.php:286
 msgid "Solution rejected, return to the group"
 msgstr "Solution rejetée, renvoi vers le groupe"
 
@@ -191,7 +191,7 @@ msgstr "Solution rejetée, renvoi vers le groupe"
 msgid "Solve date modification"
 msgstr "Date de modification de la résolution"
 
-#: inc/ticket.class.php:879 inc/ticket.class.php:921 inc/ticket.class.php:926
+#: inc/ticket.class.php:910 inc/ticket.class.php:952 inc/ticket.class.php:957
 msgid "This ticket has been cloned from the ticket num"
 msgstr "Ce ticket a été cloné depuis le ticket n°"
 
@@ -215,7 +215,7 @@ msgstr "Prendre le groupe du technicien"
 msgid "View full history"
 msgstr "Afficher l'historique complet"
 
-#: front/ticket.form.php:54
+#: front/ticket.form.php:55
 msgid "You must select a group."
 msgstr "Vous devez sélectionner un groupe."
 
@@ -231,7 +231,7 @@ msgstr "À la mise à jour"
 msgid "full assignation history"
 msgstr "historique d'assignation complet"
 
-#: ajax/assign_me.php:34 front/climb_group.php:42
+#: ajax/assign_me.php:35 front/climb_group.php:43
 msgid "missing parameters"
 msgstr "paramètres manquants"
 
