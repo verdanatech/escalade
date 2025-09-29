@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit41a0f174db7dd6ac858105da4162baf3
+class ComposerStaticInitfd1ec536abdc5cef12c6141a8696a605
 {
     public static $prefixLengthsPsr4 = array (
         'G' => 
@@ -27,9 +27,9 @@ class ComposerStaticInit41a0f174db7dd6ac858105da4162baf3
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit41a0f174db7dd6ac858105da4162baf3::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit41a0f174db7dd6ac858105da4162baf3::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInit41a0f174db7dd6ac858105da4162baf3::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitfd1ec536abdc5cef12c6141a8696a605::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitfd1ec536abdc5cef12c6141a8696a605::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInitfd1ec536abdc5cef12c6141a8696a605::$classMap;
 
         }, null, ClassLoader::class);
     }

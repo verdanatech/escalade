@@ -41,12 +41,15 @@ class PluginEscaladeTicket
 
     public static function pre_item_update(CommonDBTM $item)
     {
+        $input = $item->input;
         if ($item instanceof CommonITILObject) {
-            if (!$item->prepareInputForUpdate($item->input)) {
+            $input = $item->prepareInputForUpdate($item->input);
+            if (!$input) {
                 return false;
             }
         }
 
+        $item->input = array_merge($input, $item->input);
         $old_groups = [];
         $old_users = [];
 
@@ -59,7 +62,7 @@ class PluginEscaladeTicket
                     $carry[$item->getActorFieldNameType($type)] = $item->getActorsForType($type);
                     return $carry;
                 },
-                []
+                [],
             );
 
             $old_groups = array_filter($ticket_actors['assign'], function ($actor) {
@@ -180,12 +183,14 @@ class PluginEscaladeTicket
                 self::linkedTickets($item, CommonITILObject::CLOSED);
             } elseif (
                 isset($item->input['status'])
-                && $item->input['status'] == CommonITILObject::ASSIGNED
+                && ($item->input['status'] == CommonITILObject::ASSIGNED || $item->input['status'] == CommonITILObject::INCOMING)
                 && isset($item->oldvalues['status'])
                 && $item->oldvalues['status'] == CommonITILObject::SOLVED
             ) {
                 //solution rejected
                 self::AssignLastGroupOnRejectedSolution($item);
+                // reopen linked tickets
+                self::linkedTickets($item, $item->input['status']);
             }
         }
 
@@ -231,30 +236,29 @@ class PluginEscaladeTicket
             //set session var to prevent double task message
             $_SESSION['plugin_escalade']['solution'] = true;
 
-            //add the first history group (if not already exist)
-            $group_ticket = new Group_Ticket();
-            $condition = [
-                'tickets_id' => $tickets_id,
-                'groups_id'  => $first_history['groups_id'],
-                'type'       => CommonITILActor::ASSIGN
-            ];
-            if (!$group_ticket->find($condition)) {
-                $group_ticket->add($condition);
-            }
-
             //add a task to inform the escalation
             if ($_SESSION['glpi_plugins']['escalade']['config']['task_history']) {
                 $group = new Group();
                 $group->getFromDB($first_history['groups_id']);
-                $task = new TicketTask();
-                $task->add([
+                PluginEscaladeTask_Manager::setTicketTask([
                     'tickets_id' => $tickets_id,
                     'is_private' => true,
                     '_no_reopen' => true, //prevent reopening ticket
                     'state'      => Planning::INFO,
                     'content'    => __("Solution provided, back to the group", "escalade") . " " .
-                        $group->getName()
+                        $group->getName(),
                 ]);
+            }
+
+            //add the first history group (if not already exist)
+            $group_ticket = new Group_Ticket();
+            $condition = [
+                'tickets_id' => $tickets_id,
+                'groups_id'  => $first_history['groups_id'],
+                'type'       => CommonITILActor::ASSIGN,
+            ];
+            if (!$group_ticket->find($condition)) {
+                $group_ticket->add($condition);
             }
         }
     }
@@ -299,33 +303,32 @@ class PluginEscaladeTicket
             //set session var to prevent double task message
             $_SESSION['plugin_escalade']['solution'] = true;
 
+            //add a task to inform the escalation
+            if ($_SESSION['glpi_plugins']['escalade']['config']['task_history']) {
+                $group = new Group();
+                $group->getFromDB($rejected_history['groups_id']);
+                PluginEscaladeTask_Manager::setTicketTask([
+                    'tickets_id' => $tickets_id,
+                    'is_private' => true,
+                    'state'      => Planning::INFO,
+                    'content'    => __("Solution rejected, return to the group", "escalade") . " " .
+                        $group->getName(),
+                ]);
+            }
+
             //add the first history group
             $group_ticket = new Group_Ticket();
             $group_ticket->add([
                 'tickets_id' => $tickets_id,
                 'groups_id'  => $rejected_history['groups_id'],
-                'type'       => CommonITILActor::ASSIGN
+                'type'       => CommonITILActor::ASSIGN,
             ]);
-
-            //add a task to inform the escalation
-            if ($_SESSION['glpi_plugins']['escalade']['config']['task_history']) {
-                $group = new Group();
-                $group->getFromDB($rejected_history['groups_id']);
-                $task = new TicketTask();
-                $task->add([
-                    'tickets_id' => $tickets_id,
-                    'is_private' => true,
-                    'state'      => Planning::INFO,
-                    'content'    => __("Solution rejected, return to the group", "escalade") . " " .
-                        $group->getName()
-                ]);
-            }
 
             //update status
             if ($_SESSION['glpi_plugins']['escalade']['config']['ticket_last_status'] != self::MANAGED_BY_CORE) {
                 $item->update([
                     'id' => $tickets_id,
-                    'status' => $_SESSION['glpi_plugins']['escalade']['config']['ticket_last_status']
+                    'status' => $_SESSION['glpi_plugins']['escalade']['config']['ticket_last_status'],
                 ]);
             }
         }
@@ -370,7 +373,7 @@ class PluginEscaladeTicket
             'ORDER'   => 'id DESC',
             'LIMIT'      => 1,
             'tickets_id' => $tickets_id,
-            'type'       => 2
+            'type'       => 2,
         ]);
 
         $previous_groups_id = 0;
@@ -390,7 +393,7 @@ class PluginEscaladeTicket
             'tickets_id'         => $tickets_id,
             'groups_id'          => $groups_id,
             'groups_id_previous' => $previous_groups_id,
-            'counter'            => $counter
+            'counter'            => $counter,
         ]);
 
         // check if group assignment is made during ticket creation
@@ -410,37 +413,19 @@ class PluginEscaladeTicket
             unset($_SESSION['plugin_escalade']['solution']);
             return $item;
         }
-        if (
-            $_SESSION['glpi_plugins']['escalade']['config']['task_history']
-            && !($item->input['_plugin_escalade_no_history'] ?? false)
-        ) {
-            $group = new Group();
-            $group->getFromDB($groups_id);
-
-            $task = new TicketTask();
-            $comment = $_POST['comment'] ?? '';
-            $task->add([
-                'tickets_id' => $tickets_id,
-                'is_private' => true,
-                'state'      => Planning::INFO,
-                'content'    => Sanitizer::sanitize(
-                    '<p><i>' . sprintf(__('Escalation to the group %s.', 'escalade'), Sanitizer::unsanitize($group->getName())) . '</i></p><hr />'
-                ) . $comment,
-            ]);
-        }
 
         if ($_SESSION['glpi_plugins']['escalade']['config']['ticket_last_status'] != self::MANAGED_BY_CORE) {
             $ticket = new Ticket();
             $ticket->update([
                 'id'     => $tickets_id,
-                'status' => $_SESSION['glpi_plugins']['escalade']['config']['ticket_last_status']
+                'status' => $_SESSION['glpi_plugins']['escalade']['config']['ticket_last_status'],
             ]);
         }
 
         return $item;
     }
 
-    public static function processAfterAddGroup(CommonDBTM $item)
+    public static function processAfterAddGroup(Group_Ticket $item)
     {
         $tickets_id = $item->fields['tickets_id'];
         $groups_id = $item->fields['groups_id'];
@@ -456,7 +441,7 @@ class PluginEscaladeTicket
             $ticket = new Ticket();
             $ticket->update([
                 'id'     => $tickets_id,
-                'status' => $_SESSION['glpi_plugins']['escalade']['config']['ticket_last_status']
+                'status' => $_SESSION['glpi_plugins']['escalade']['config']['ticket_last_status'],
             ]);
         }
 
@@ -464,6 +449,23 @@ class PluginEscaladeTicket
             $item->input['actortype'] = $item->fields['type'];
             PluginEscaladeTicket::addHistoryOnAddGroup($item);
         }
+
+        $comment = $_POST['comment'] ?? '';
+        $group = new Group();
+        $group->getFromDB($groups_id);
+        $ticket = new Ticket();
+        $ticket->getFromDB($tickets_id);
+
+        //default task content
+        $task_content = '<p><i>' . sprintf(__('Escalation to the group %s.', 'escalade'), Sanitizer::unsanitize($group->getName())) . '</i></p><hr />' . Sanitizer::unsanitize($comment);
+        PluginEscaladeTask_Manager::setTicketTask([
+            'tickets_id' => $tickets_id,
+            'is_private' => true,
+            'state'      => Planning::INFO,
+            'content'    => Sanitizer::sanitize($task_content),
+        ]);
+
+        PluginEscaladeTask_Manager::addTicketTaskInTimeline();
     }
 
 
@@ -507,7 +509,7 @@ class PluginEscaladeTicket
                     = PluginEscaladeUser::getTechnicianGroup(
                         $ticket->input['entities_id'],
                         current($ticket->input['_users_id_assign']),
-                        true
+                        true,
                     );
             } else {
                 // All groups
@@ -515,7 +517,7 @@ class PluginEscaladeTicket
                     = PluginEscaladeUser::getTechnicianGroup(
                         $ticket->input['entities_id'],
                         current($ticket->input['_users_id_assign']),
-                        false
+                        false,
                     );
             }
             //prevent adding empty group
@@ -531,9 +533,10 @@ class PluginEscaladeTicket
      * assign a previous group to the ticket
      * @param  int $tickets_id the ticket to change
      * @param  int $groups_id  the group to assign
+     * @param  bool $no_redirect if true, no redirection after the action
      * @return void
      */
-    public static function climb_group($tickets_id, $groups_id)
+    public static function climb_group($tickets_id, $groups_id, $no_redirect = false)
     {
         //don't add group if already exist for this ticket
         $group = new Group();
@@ -542,44 +545,32 @@ class PluginEscaladeTicket
         $condition = [
             'tickets_id' => $tickets_id,
             'groups_id'  => $groups_id,
-            'type'       => CommonITILActor::ASSIGN
+            'type'       => CommonITILActor::ASSIGN,
         ];
         if (!$group_ticket->find($condition)) {
             $ticket_group = new Group_Ticket();
-            if (
-                $ticket_group->add(
-                    [
-                        'tickets_id'                    => $tickets_id,
-                        'groups_id'                     => $groups_id,
-                        'type'                          => CommonITILActor::ASSIGN,
-                        '_disablenotif'                 => true,
-                        '_plugin_escalade_no_history'   => true,
-                    ]
-                )
-            ) {
-                if ($_SESSION['glpi_plugins']['escalade']['config']['task_history']) {
-                    $task = new TicketTask();
-                    $task->add([
-                        'tickets_id' => $tickets_id,
-                        'is_private' => true,
-                        'state'      => Planning::INFO,
-                        // Sanitize before merging with $_POST['comment'] which is already sanitized
-                        'content'    => Sanitizer::sanitize(
-                            '<p><i>' . sprintf(__('Escalation to the group %s.', 'escalade'), Sanitizer::unsanitize($group->getName())) . '</i></p><hr />'
-                        )
-                    ]);
-                }
-
-                //notified only the last group assigned
-                $ticket = new Ticket();
-                $ticket->getFromDB($tickets_id);
-
-                $event = "assign_group";
-                NotificationEvent::raiseEvent($event, $ticket);
-            }
+            PluginEscaladeTask_Manager::setTicketTask([
+                'tickets_id' => $tickets_id,
+                'is_private' => true,
+                'state'      => Planning::INFO,
+                // Sanitize before merging with $_POST['comment'] which is already sanitized
+                'content'    => Sanitizer::sanitize(
+                    '<p><i>' . sprintf(__('Escalation to the group %s.', 'escalade'), Sanitizer::unsanitize($group->getName())) . '</i></p><hr />',
+                ),
+            ]);
+            $ticket = new Ticket();
+            $ticket->update([
+                'id'           => $tickets_id,
+                '_itil_assign' => [
+                    'groups_id' => $groups_id,
+                    '_type'    => 'group',
+                ],
+            ]);
         }
 
-        Html::back();
+        if (!$no_redirect) {
+            Html::back();
+        }
     }
 
 
@@ -654,7 +645,7 @@ class PluginEscaladeTicket
 
         $where_keep = [
             'tickets_id' => $tickets_id,
-            'type' => $type
+            'type' => $type,
         ];
         if ($keep_users_id !== false) {
             $where_keep[] = ['NOT' => ['users_id' => $keep_users_id]];
@@ -662,7 +653,7 @@ class PluginEscaladeTicket
 
         $types = [
             CommonITILActor::ASSIGN => 'assign',
-            CommonITILActor::REQUESTER => 'requester'
+            CommonITILActor::REQUESTER => 'requester',
         ];
 
         $ticket_user = new Ticket_User();
@@ -686,6 +677,11 @@ class PluginEscaladeTicket
                         && $actor['itemtype'] == User::class
                     ) {
                         unset($item->input['_actors'][$types[$type]][$key]);
+                    }
+                }
+                foreach ($item->input['_users_id_assign'] as $key => $actor) {
+                    if ($actor == $tu['users_id']) {
+                        unset($item->input['_users_id_assign'][$key]);
                     }
                 }
             }
@@ -729,14 +725,14 @@ class PluginEscaladeTicket
             $groups_id = PluginEscaladeUser::getTechnicianGroup(
                 $ticket->fields['entities_id'],
                 $item->fields['users_id'],
-                true
+                true,
             );
         } else {
             // All groups
             $groups_id = PluginEscaladeUser::getTechnicianGroup(
                 $ticket->fields['entities_id'],
                 $item->fields['users_id'],
-                false
+                false,
             );
         }
 
@@ -747,7 +743,7 @@ class PluginEscaladeTicket
             $found = $group_ticket->find([
                 'tickets_id' => $tickets_id,
                 'groups_id'  => $groups_id,
-                'type'       => CommonITILActor::ASSIGN
+                'type'       => CommonITILActor::ASSIGN,
             ]);
             if (!empty($found)) {
                 return false;
@@ -761,7 +757,7 @@ class PluginEscaladeTicket
             $group_ticket->add([
                 'tickets_id' => $tickets_id,
                 'groups_id'  => $groups_id,
-                'type'       => CommonITILActor::ASSIGN
+                'type'       => CommonITILActor::ASSIGN,
             ]);
         } else {
             if ($_SESSION['glpi_plugins']['escalade']['config']['remove_tech']) {
@@ -772,7 +768,7 @@ class PluginEscaladeTicket
         //fix ticket status
         return $ticket->update([
             'id'     => $tickets_id,
-            'status' => CommonITILObject::ASSIGNED
+            'status' => CommonITILObject::ASSIGNED,
         ]);
     }
 
@@ -786,24 +782,37 @@ class PluginEscaladeTicket
      */
     public static function linkedTickets(CommonDBTM $ticket, $status = CommonITILObject::SOLVED)
     {
-        if ($_SESSION['glpi_plugins']['escalade']['config']['close_linkedtickets']) {
-            $input = [
-                'status' => $status
-            ];
+        if (!$_SESSION['glpi_plugins']['escalade']['config']['close_linkedtickets']) {
+            return;
+        }
 
-            $tickets = Ticket_Ticket::getLinkedTicketsTo($ticket->getID());
-            if (count($tickets)) {
-                $linkedTicket = new Ticket();
-                foreach ($tickets as $data) {
-                    $input['id'] = $data['tickets_id'];
-                    if (
-                        $linkedTicket->can($input['id'], UPDATE)
-                        && $data['link'] == Ticket_Ticket::LINK_TO
-                    ) {
-                        $linkedTicket->update($input);
-                    }
-                }
+        $tickets = Ticket_Ticket::getLinkedTicketsTo($ticket->getID());
+        if (empty($tickets)) {
+            return;
+        }
+
+        // Pre-define status for solved/closed tickets
+        $has_predefined_status = ($status == CommonITILObject::SOLVED || $status == CommonITILObject::CLOSED);
+        $input_base = $has_predefined_status ? ['status' => $status] : [];
+
+        $linkedTicket = new Ticket();
+
+        foreach ($tickets as $data) {
+            if ($data['link'] !== Ticket_Ticket::LINK_TO || !$linkedTicket->can($data['tickets_id'], UPDATE)) {
+                continue;
             }
+
+            $input = $input_base;
+            $input['id'] = $data['tickets_id'];
+
+            // Determine status only if not predefined
+            if (!$has_predefined_status) {
+                $linkedTicket->getFromDB($data['tickets_id']);
+                $actors = $linkedTicket->getActorsForType(CommonITILActor::ASSIGN);
+                $input['status'] = (count($actors) > 0) ? CommonITILObject::ASSIGNED : CommonITILObject::INCOMING;
+            }
+
+            $linkedTicket->update($input);
         }
     }
 
@@ -930,7 +939,7 @@ class PluginEscaladeTicket
             !$ticket_ticket->add([
                 'tickets_id_1' => $tickets_id,
                 'tickets_id_2' => $newID,
-                'link'         => Ticket_Ticket::LINK_TO
+                'link'         => Ticket_Ticket::LINK_TO,
             ])
         ) {
             Session::addMessageAfterRedirect(__('Error : adding link between the two tickets', 'escalade'), false, ERROR);
@@ -947,7 +956,7 @@ class PluginEscaladeTicket
                 'content'         => __("This ticket has been cloned from the ticket num", "escalade") . " " .
                     $tickets_id,
                 'is_private'      => true,
-                'requesttypes_id' => 6 //other
+                'requesttypes_id' => 6, //other
             ])
         ) {
             Session::addMessageAfterRedirect(__('Error : adding followups', 'escalade'), false, ERROR);
@@ -1006,7 +1015,7 @@ class PluginEscaladeTicket
         $found = $tu->find([
             'tickets_id' => $tickets_id,
             'users_id'   => $_SESSION['glpiID'],
-            'type'       => CommonITILActor::ASSIGN
+            'type'       => CommonITILActor::ASSIGN,
         ]);
 
         if (empty($found)) {
@@ -1015,8 +1024,8 @@ class PluginEscaladeTicket
                 'id'           => $tickets_id,
                 '_itil_assign' => [
                     'users_id' => $_SESSION['glpiID'],
-                    '_type'    => 'user'
-                ]
+                    '_type'    => 'user',
+                ],
             ]);
         }
     }
@@ -1081,16 +1090,16 @@ class PluginEscaladeTicket
                     'WHERE'  => [
                         'tickets_id' => $options['item']->getID(),
                         'type' => CommonITILActor::ASSIGN,
-                    ]
-                ])
+                    ],
+                ]),
             ],
             // Restrict to ticket entity
             getEntitiesRestrictCriteria(
                 Group::getTable(),
                 '',
                 $options['item']->fields['entities_id'],
-                true
-            )
+                true,
+            ),
         ]);
 
         $itemtypes = [];
@@ -1101,7 +1110,7 @@ class PluginEscaladeTicket
                 'icon' => 'ti ti-arrow-up',
                 'label' => __('Escalate', 'escalade'),
                 'short_label' => __('Escalate', 'escalade'),
-                'item' => new self()
+                'item' => new self(),
             ];
         }
 
@@ -1156,17 +1165,17 @@ class PluginEscaladeTicket
         $_actors['assign'] = array_merge(
             $ticket_actors['User']['assign'] ?? [],
             $ticket_actors['Group']['assign'],
-            $ticket_actors['Supplier']['assign'] ?? []
+            $ticket_actors['Supplier']['assign'] ?? [],
         );
         $_actors['observer'] = array_merge(
             $ticket_actors['User']['observer'] ?? [],
             $ticket_actors['Group']['observer'] ?? [],
-            $ticket_actors['Supplier']['observer'] ?? []
+            $ticket_actors['Supplier']['observer'] ?? [],
         );
         $_actors['requester'] = array_merge(
             $ticket_actors['User']['requester'] ?? [],
             $ticket_actors['Group']['requester'] ?? [],
-            $ticket_actors['Supplier']['requester'] ?? []
+            $ticket_actors['Supplier']['requester'] ?? [],
         );
 
         return $_actors;
@@ -1194,7 +1203,7 @@ class PluginEscaladeTicket
         $user_config = new PluginEscaladeUser();
         $user_config->getFromDBByCrit(['users_id' => Session::getLoginUserID()]);
         $condition = [
-            'is_assign' => 1
+            'is_assign' => 1,
         ];
         if ($config->fields['use_filter_assign_group'] && !$user_config->fields['bypass_filter_assign_group']) {
             $condition['id'] = $groups_id_filtered;
@@ -1206,5 +1215,45 @@ class PluginEscaladeTicket
             'assigned_groups' => $assigned_groups,
             'condition'     => $condition,
         ]);
+    }
+
+    public static function timelineClimbAction(int $group_id, int $tickets_id, array $options = [])
+    {
+        $params = [
+            'is_observer_checkbox' => false,
+            'ticket_details' => [],
+        ];
+        $options = array_merge($params, $options);
+        $group = new Group();
+        if ($group_id === 0 || $group->getFromDB($group_id) === false) {
+            Session::addMessageAfterRedirect(__('You must select a group.', 'escalade'), false, ERROR);
+        } elseif (!empty($_POST['comment']) && !empty($tickets_id)) {
+            if ((bool) $options['is_observer_checkbox']) {
+                $ticket_user = new Ticket_User();
+                $ticket_user->add([
+                    'type'       => CommonITILActor::OBSERVER,
+                    'tickets_id' => $tickets_id,
+                    'users_id'   => Session::getLoginUserID(),
+                ]);
+            }
+
+            // Update the ticket with actor data in order to execute the necessary rules
+            $_form_object = [
+                '_do_not_compute_status' => true,
+            ];
+            if ($_SESSION['glpi_plugins']['escalade']['config']['ticket_last_status'] != -1) {
+                $_form_object['status'] = $_SESSION['glpi_plugins']['escalade']['config']['ticket_last_status'];
+            }
+            $updates_ticket = new Ticket();
+            $updates_ticket->update(
+                $options['ticket_details'] + [
+                    '_actors' => PluginEscaladeTicket::getTicketFieldsWithActors($tickets_id, $group_id),
+                    '_plugin_escalade_no_history' => true, // Prevent a duplicated task to be added
+                    'actortype' => CommonITILActor::ASSIGN,
+                    'groups_id' => $group_id,
+                    '_form_object' => $_form_object,
+                ],
+            );
+        }
     }
 }
