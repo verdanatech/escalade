@@ -1,0 +1,261 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# 
+# Translators:
+# Nuria Costa <nuria.costa@uvic.cat>, 2025
+msgid ""
+msgstr ""
+"Project-Id-Version: GLPI Plugin - Escalade\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2025-11-28 00:47+0000\n"
+"PO-Revision-Date: 2015-09-18 09:48+0000\n"
+"Last-Translator: Nuria Costa <nuria.costa@uvic.cat>, 2025\n"
+"Language-Team: Catalan (Spain) (http://app.transifex.com/teclib/glpi-project-plugin-escalade/language/ca_ES/)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ca_ES\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: templates/group_group.html.twig
+msgid "List of groups to escalate"
+msgstr ""
+
+#: templates/escalade_form.html.twig
+msgid "Escalate ticket"
+msgstr "Escala el tiquet"
+
+#: templates/escalade_form.html.twig
+msgid "Comment"
+msgstr "Comentari"
+
+#: templates/escalade_form.html.twig
+msgid "Assign me as an observer"
+msgstr "Assigna'm com a observador/a"
+
+#: templates/user.html.twig hook.php:614 hook.php:633
+msgid "Bypass filtering on the groups assignment"
+msgstr "Evita el filtre a l'assignació de grups"
+
+#: templates/config.html.twig
+msgid "Group assignment"
+msgstr ""
+
+#: templates/config.html.twig
+msgid "Remove old assign group on new group assign"
+msgstr "Suprimeix el grup antic en assignar un grup nou"
+
+#: templates/config.html.twig
+msgid "Use the technician's group"
+msgstr "Utilitza el grup del tècnic"
+
+#: templates/config.html.twig
+msgid "Show group assign history visually"
+msgstr ""
+
+#: templates/config.html.twig
+msgid "at creation time"
+msgstr "en el moment de la creació"
+
+#: templates/config.html.twig
+msgid "Assign ticket to initial group on solve ticket"
+msgstr "Assigna el grup inicial del tiquet en resoldre'l"
+
+#: templates/config.html.twig
+msgid "at modification time"
+msgstr "en el moment de la modificació"
+
+#: templates/config.html.twig
+msgid "Assign the technical group on ticket category change"
+msgstr "Assigna el grup tècnic  en canviar la categoria del tiquet"
+
+#: templates/config.html.twig
+msgid "Enable filtering on the groups assignment"
+msgstr "Activa el filtre a l'assignació de grups"
+
+#: templates/config.html.twig
+msgid "User assignment"
+msgstr ""
+
+#: templates/config.html.twig
+msgid "Remove technician(s) on escalation"
+msgstr "Elimina el/s tècnic/s quan s'escali el tiquet"
+
+#: templates/config.html.twig
+msgid "Assign the technical manager on ticket category change"
+msgstr "Assigna el/la gestor/a tècnic/a en canviar la categoria del tiquet"
+
+#: templates/config.html.twig
+msgid "Remove requester(s) on escalation"
+msgstr "Elimina el/s sol·licitant/s quan s'escali el tiquet"
+
+#: templates/config.html.twig
+msgid "Assign me as observer by default"
+msgstr "Assigna'm com a observador/a per defecte"
+
+#: templates/config.html.twig
+msgid "Other"
+msgstr ""
+
+#: templates/config.html.twig
+msgid "Escalation history in tasks"
+msgstr "Historial d'escalat en tasques"
+
+#: templates/config.html.twig
+msgid "Ticket status after an escalation"
+msgstr "Estat del tiquet després d'escalar-lo"
+
+#: templates/config.html.twig
+msgid "Clone tickets"
+msgstr ""
+
+#: templates/config.html.twig
+msgid "Close cloned tickets at the same time"
+msgstr ""
+
+#: templates/config.html.twig
+msgid "Nota: This feature (clone tickets) is duplicate with the"
+msgstr ""
+
+#: templates/config.html.twig
+msgid "plugin. This last has priority."
+msgstr ""
+
+#: templates/config.html.twig
+msgid "Display delete button"
+msgstr "Mostra el botó d'eliminació"
+
+#: setup.php:174 inc/group_group.class.php:61 inc/user.class.php:168
+msgid "Escalation"
+msgstr "Escalar"
+
+#: inc/history.class.php:192
+msgid "Reassign the ticket to group"
+msgstr "Reassigna el tiquet al grup"
+
+#: inc/history.class.php:236
+msgid "full assignation history"
+msgstr "historial complet d'assignació"
+
+#: inc/history.class.php:239
+msgid "View full history"
+msgstr "Veure tot l'historial"
+
+#: inc/history.class.php:294
+msgid "Tickets to follow (escalated)"
+msgstr "Tiquets per seguir (escalats)"
+
+#: inc/history.class.php:308
+msgid "Tickets to close (escalated)"
+msgstr "Tiquets per tancar (escalats)"
+
+#: inc/notification.class.php:83
+msgid "Requester user of the ticket"
+msgstr "Sol·licitant del tiquet"
+
+#: inc/notification.class.php:125
+msgid "Group escalated in the ticket"
+msgstr "Grup escalat al tiquet"
+
+#: inc/notification.class.php:129
+msgid "Manager of the group escalated in the ticket"
+msgstr "Gestor del grup on s'ha escalat el tiquet"
+
+#: inc/notification.class.php:135
+msgid "Requester user of the task/reminder"
+msgstr "Sol·licitant de la tasca/recordatori"
+
+#: inc/notification.class.php:140
+msgid "Last group escalated in the ticket"
+msgstr "Últim grup on s'ha escalat el tiquet"
+
+#: inc/notification.class.php:144
+msgid "Manager of last group escalated in the ticket"
+msgstr "Gestor/a de l'últim grup on s'ha escalat el tiquet"
+
+#: inc/notification.class.php:384
+msgid "Solve date modification"
+msgstr "Modifica la data de resolució"
+
+#: inc/ticket.class.php:302
+msgid "Solution provided, back to the group"
+msgstr "Solució proporcionada, tornar al grup"
+
+#: inc/ticket.class.php:370
+msgid "Solution rejected, return to the group"
+msgstr "Solució rebutjada, retornar al grup"
+
+#: inc/ticket.class.php:519 inc/ticket.class.php:616
+#, php-format
+msgid "Escalation to the group %s."
+msgstr "Escala al grup %s."
+
+#: inc/ticket.class.php:972
+msgid "Error : get old ticket"
+msgstr "Error: obtenir el tiquet antic"
+
+#: inc/ticket.class.php:987
+msgid "Error : adding new ticket"
+msgstr "Error: afegint un tiquet nou"
+
+#: inc/ticket.class.php:1006
+msgid "Error : adding link between the two tickets"
+msgstr "Error: afegint enllaç entre dos tiquets"
+
+#: inc/ticket.class.php:1017 inc/ticket.class.php:1060
+#: inc/ticket.class.php:1065
+msgid "This ticket has been cloned from the ticket num"
+msgstr "Aquest tiquet està clonat a partir del tiquet número"
+
+#: inc/ticket.class.php:1023
+msgid "Error : adding followups"
+msgstr "Error: afegint seguiments"
+
+#: inc/ticket.class.php:1034
+msgid "Error : adding actors (user)"
+msgstr "Error: afegint actors (usuaris)"
+
+#: inc/ticket.class.php:1044
+msgid "Error : adding actors (group)"
+msgstr "Error: afegint actors (grups)"
+
+#: inc/ticket.class.php:1054
+msgid "Error : adding documents"
+msgstr "Error: afegint documents"
+
+#: inc/ticket.class.php:1171 inc/ticket.class.php:1172
+msgid "Escalate"
+msgstr "Escalar"
+
+#: inc/ticket.class.php:1293
+msgid "You must select a group."
+msgstr "Has de seleccionar un grup"
+
+#: inc/config.class.php:39
+msgid "Escalade"
+msgstr ""
+
+#: inc/config.class.php:44
+msgid "Configuration Escalade plugin"
+msgstr "Configura el connector Escalade"
+
+#: inc/config.class.php:139
+msgid "Default (not managed by plugin)"
+msgstr "Per defecte (no gestionat pel connector)"
+
+#: hook.php:568
+msgid "Group concerned by the escalation"
+msgstr "Grup responsable per l'escalat"
+
+#: hook.php:586
+msgid "Number of escalations"
+msgstr "Nombre d'escalats"
+
+#: hook.php:600
+msgid "Number of escalations between two groups"
+msgstr "Nombre d'escalats entre grups"
+
+#: public/js/cloneandlink_ticket.js.php:40
+msgid "Clone and link"
+msgstr "Clona i enllaça"
