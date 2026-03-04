@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [unreleased]
 
+## [2.9.19] - 2026-27-01
+
+### Fixed
+
+- Handle mandatory template fields in history button escalation
+- Fix `tag` deletion before escalation using `Escalate button`
+- Fix `label` button color
+
 ## [2.9.18] - 2025-30-09
 
 ### Fixed
