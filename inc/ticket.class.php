@@ -47,6 +47,11 @@ class PluginEscaladeTicket
             return $item;
         }
 
+        // Rules-only pass triggered by processAfterAddGroup: skip escalade logic entirely.
+        if (isset($item->input['_plugin_escalade_rules_only'])) {
+            return $item;
+        }
+
         // Special case: If we have _itil_assign without actortype, we need to distinguish between:
         // 1. "Associate myself" button - many fields merged from ticket form
         // 2. History button escalation (climb_group) - specific structure with groups_id and _type = 'group'
@@ -102,10 +107,14 @@ class PluginEscaladeTicket
                 }
 
                 $temp_input['_disablenotif'] = true; // Disable notifications for this validation
+                $item->input['_skip_rules'] = true;
                 $input = $item->prepareInputForUpdate($temp_input);
+                $item->input['_skip_rules'] = false;
                 unset($item->input['_no_escalade_template_validation']); // Clean up flag
             } else {
+                $item->input['_skip_rules'] = true;
                 $input = $item->prepareInputForUpdate($item->input);
+                $item->input['_skip_rules'] = false;
             }
 
             if (!$input) {
@@ -248,6 +257,7 @@ class PluginEscaladeTicket
         }
 
         //ticket qualification on cat change
+        // @phpstan-ignore-next-line - Offset 'itilcategories_id' on list<string> in isset() does not exist.
         if (isset($item->updates['itilcategories_id']) || in_array('itilcategories_id', $item->updates)) {
             self::qualification($item);
         }
@@ -487,8 +497,42 @@ class PluginEscaladeTicket
         $tickets_id = $item->fields['tickets_id'];
         $groups_id = $item->fields['groups_id'];
 
-        //remove old groups (keep last assigned)
+        // Fire business rules before removing old groups: pass _actors with only the new
+        // group so GLPI detects old groups as deleted and rules see the final state.
+        // getFromDB() is required first so isNewItem() returns false and deleted-actor
+        // detection runs. _plugin_escalade_rules_only skips escalade logic in pre_item_update.
+        // Safety net in case updateActors() above did not already remove old groups.
         if ($_SESSION['glpi_plugins']['escalade']['config']['remove_group'] == true) {
+            $all_actors = self::getTicketFieldsWithActors($tickets_id, $groups_id);
+
+            // Keep only the new group in the assign list (drop old ones).
+            $seen_new_group = false;
+            $all_actors['assign'] = array_values(array_filter(
+                $all_actors['assign'],
+                function (array $actor) use ($groups_id, &$seen_new_group): bool {
+                    if ($actor['itemtype'] !== 'Group') {
+                        return true;
+                    }
+
+                    if ($actor['items_id'] == $groups_id && !$seen_new_group) {
+                        $seen_new_group = true;
+                        return true;
+                    }
+
+                    return false;
+                },
+            ));
+
+            $ticket_for_rules = new Ticket();
+            $ticket_for_rules->getFromDB($tickets_id);
+            $ticket_for_rules->update([
+                'id'                          => $tickets_id,
+                '_actors'                     => $all_actors,
+                '_plugin_escalade_rules_only' => true,
+                '_disablenotif'               => true,
+                'actortype'                   => CommonITILActor::ASSIGN,
+                'groups_id'                   => $groups_id,
+            ]);
             self::removeAssignGroups($tickets_id, $groups_id);
         }
 
@@ -519,7 +563,7 @@ class PluginEscaladeTicket
         $task_content = '<p><i>' . sprintf(__s('Escalation to the group %s.', 'escalade'), $group->getName()) . '</i></p><hr />' . $comment;
         PluginEscaladeTaskmanager::setTicketTask([
             'tickets_id' => $tickets_id,
-            'is_private' => true,
+            'is_private' => $_SESSION['glpi_plugins']['escalade']['config']['task_private'],
             'state'      => Planning::INFO,
             'content'    => $task_content,
         ]);
@@ -1030,30 +1074,21 @@ class PluginEscaladeTicket
       SELECT null AS id, {$newID} as tickets_id, users_id, type, use_notification, alternative_email
       FROM glpi_tickets_users
       WHERE tickets_id = {$tickets_id} AND type != 2";
-        if (!$res = $DB->doQuery($query_users)) {
-            Session::addMessageAfterRedirect(__s('Error : adding actors (user)', 'escalade'), false, ERROR);
-            return;
-        }
+        $DB->doQuery($query_users);
 
         //groups
         $query_groups = "INSERT INTO glpi_groups_tickets
       SELECT null AS id, {$newID} as tickets_id, groups_id, type
       FROM glpi_groups_tickets
       WHERE tickets_id = {$tickets_id} AND type != 2";
-        if (!$res = $DB->doQuery($query_groups)) {
-            Session::addMessageAfterRedirect(__s('Error : adding actors (group)', "escalade"), false, ERROR);
-            return;
-        }
+        $DB->doQuery($query_groups);
 
         //add documents
         $query_docs = "INSERT INTO glpi_documents_items (documents_id, items_id, itemtype, entities_id, is_recursive, date_mod)
       SELECT documents_id, {$newID}, 'Ticket', entities_id, is_recursive, date_mod
       FROM glpi_documents_items
       WHERE items_id = {$tickets_id} AND itemtype = 'Ticket'";
-        if (!$res = $DB->doQuery($query_docs)) {
-            Session::addMessageAfterRedirect(__s('Error : adding documents', 'escalade'), false, ERROR);
-            return;
-        }
+        $DB->doQuery($query_docs);
 
         //add history to the new ticket
         $changes[0] = '0';
@@ -1268,7 +1303,7 @@ class PluginEscaladeTicket
         $condition = [
             'is_assign' => 1,
         ];
-        if ($config->fields['use_filter_assign_group'] && !$user_config->fields['bypass_filter_assign_group']) {
+        if (($config->fields['use_filter_assign_group'] ?? false) && !($user_config->fields['bypass_filter_assign_group'] ?? false)) {
             $condition['id'] = $groups_id_filtered;
         }
 
