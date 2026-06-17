@@ -28,7 +28,8 @@
  * -------------------------------------------------------------------------
  */
 
-include('../../../inc/includes.php');
+use Glpi\Exception\Http\AccessDeniedHttpException;
+
 Session::checkLoginUser();
 
 /** @var array $CFG_GLPI */
@@ -40,12 +41,12 @@ if (isset($_POST['escalate'])) {
 
     $ticket = new Ticket();
     if (!$ticket->getFromDB($tickets_id)) {
-        Html::displayNotFoundError();
+        throw new AccessDeniedHttpException();
     }
 
     // Same right check as in PluginEscaladeTicket::addToTimeline()
     if (!$ticket->canAssign()) {
-        Html::displayRightError();
+        throw new AccessDeniedHttpException();
     }
 
     PluginEscaladeTicket::timelineClimbAction($group_id, $tickets_id, $_POST);
@@ -54,7 +55,7 @@ if (isset($_POST['escalate'])) {
 
     if (!$track->can($_POST["tickets_id"], READ)) {
         Session::addMessageAfterRedirect(
-            __('You have been redirected because you no longer have access to this ticket'),
+            __s('You have been redirected because you no longer have access to this ticket'),
             true,
             ERROR,
         );

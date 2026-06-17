@@ -5,7 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
-## [unreleased]
+
+## [2.10.3] - 2026-06-10
+
+### Fixed
+
+- Fix undefined index
+- Prevent deletion of actors during escalation.
+- Fix Uncaught ReferenceError: __s is not defined
+
+## [2.10.2] - 2026-04-07
+
+### Fixed
+
+- Prevent business rules from triggering twice on tickets
+- Fixed routing issue caused by incorrect trailing slash
+- Fix to rule execution based on group deletion
+
+### Added
+
+- Add task visibility option (`task_private`)
+- Fixed JS error
 
 ## [2.9.19] - 2026-27-01
 
@@ -14,6 +34,20 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Handle mandatory template fields in history button escalation
 - Fix `tag` deletion before escalation using `Escalate button`
 - Fix `label` button color
+
+## [2.10.1] - 2025-12-09
+
+### Fixed
+
+- Fix compatibility check with Behaviors plugin
+- Fix path to ajax files in javascript files
+- Fix: allow groups from recursive parent entities to be considered when adding a user to a ticket
+
+## [2.10.0] - 2025-10-01
+
+### Added
+
+- GLPI 11 compatibility
 
 ## [2.9.18] - 2025-30-09
 

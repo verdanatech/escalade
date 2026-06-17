@@ -28,7 +28,8 @@
  * -------------------------------------------------------------------------
  */
 
-include("../../../inc/includes.php");
+use Glpi\Exception\Http\AccessDeniedHttpException;
+
 Session::checkLoginUser();
 
 if (!Plugin::isPluginActive('escalade')) {
@@ -37,7 +38,7 @@ if (!Plugin::isPluginActive('escalade')) {
 }
 
 if (!$_SESSION['glpi_plugins']['escalade']['config']['show_history']) {
-    Html::displayRightError();
+    throw new AccessDeniedHttpException();
 }
 
 echo "<div id='page'>";

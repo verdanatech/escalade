@@ -37,11 +37,11 @@ if (
     && (Session::haveRight("ticket", CREATE)
         || Session::haveRight("ticket", UPDATE))
 ) {
-    $locale_actor = __('Actor');
+    $locale_actor = __s('Actor');
 
     $JS = <<<JAVASCRIPT
 
-    var plugin_url = CFG_GLPI.root_doc+"/"+GLPI_PLUGINS_PATH.escalade;
+    var plugin_url = CFG_GLPI.root_doc+'/plugins/escalade';
 
     var ticketEscalation = function() {
         var tickets_id = getUrlParameter('id');

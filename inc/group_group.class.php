@@ -28,8 +28,10 @@
  * -------------------------------------------------------------------------
  */
 
+use Glpi\Application\View\TemplateRenderer;
+
 if (!defined('GLPI_ROOT')) {
-    die("Sorry. You can't access directly to this file");
+    throw new Exception("Sorry. You can't access directly to this file");
 }
 
 // phpcs:ignore
@@ -37,9 +39,11 @@ class PluginEscaladeGroup_Group extends CommonDBRelation
 {
     // From CommonDBRelation
     public static $itemtype_1   = 'Group';
+
     public static $items_id_1   = 'groups_id_source';
 
     public static $itemtype_2   = 'Group';
+
     public static $items_id_2   = 'groups_id_destination';
 
     public function getForbiddenStandardMassiveAction()
@@ -53,11 +57,22 @@ class PluginEscaladeGroup_Group extends CommonDBRelation
     public function getTabNameForItem(CommonGLPI $item, $withtemplate = 0)
     {
         if ($item instanceof Group) {
-            return __("Escalation", "escalade");
+            $ong[] = self::createTabEntry(
+                __s("Escalation", "escalade"),
+                0,
+                $item::class,
+                self::getIcon(),
+            );
+            return $ong;
         }
+
         return '';
     }
 
+    public static function getIcon()
+    {
+        return "ti ti-escalator-up";
+    }
 
     public static function displayTabContentForItem(CommonGLPI $item, $tabnum = 1, $withtemplate = 0)
     {
@@ -65,6 +80,7 @@ class PluginEscaladeGroup_Group extends CommonDBRelation
             $PluginEscaladeGroup_Group = new PluginEscaladeGroup_Group();
             $PluginEscaladeGroup_Group->manageGroup($item->getID());
         }
+
         return true;
     }
 
@@ -80,65 +96,52 @@ class PluginEscaladeGroup_Group extends CommonDBRelation
         $gg_found = $this->find(['groups_id_source' => $groups_id]);
         $nb = count($gg_found);
 
-        echo "<h2>Escalade</h2>";
         if (Session::haveRight('group', UPDATE)) {
-            echo "<form method='post' id='manageGroup' action='" . PluginEscaladeGroup_Group::getFormURL() . "'>";
             $groups_id_used = [];
             foreach ($gg_found as $gg) {
                 $groups_id_used[] = $gg['groups_id_destination'];
             }
 
-            Dropdown::show('Group', ['name'      => 'groups_id_destination',
-                'condition' => ['is_assign' => 1],
-                'used'      => $groups_id_used,
-            ]);
+            if ($nb > 0) {
+                $massiveactionparams = [
+                    'num_displayed'    => min($nb, $_SESSION['glpilist_limit']),
+                    'container'        => 'mass' . self::class . $rand,
+                    'itemtype'         => 'Group',
+                ];
 
-            echo Html::hidden('groups_id_source', ['value' => $groups_id]);
-            echo Html::submit(_sx('button', 'Add'), ['name' => 'addgroup']);
-            Html::closeForm();
+                if ($nb > 10) {
+                    $massiveactionparams['ontop'] = false;
+                }
+            }
         }
 
-        if (Session::haveRight('group', UPDATE) && $nb) {
-            Html::openMassiveActionsForm('mass' . __CLASS__ . $rand);
-            $massiveactionparams = [
-                'num_displayed'    => min($nb, $_SESSION['glpilist_limit']),
-                'container'        => 'mass' . __CLASS__ . $rand,
-            ];
-            Html::showMassiveActions($massiveactionparams);
-        }
-
-        echo "<table class='tab_cadre_fixe'>";
-        echo "<tr>
-         <th width='20'>" . Html::getCheckAllAsCheckbox('mass' . __CLASS__ . $rand) . "</th>
-         <th>" . __('group') . "</th>
-      </tr>";
-
-        foreach ($gg_found as $gg_id => $gg) {
+        $groups = [];
+        foreach ($gg_found as $gg) {
             $group->getFromDB($gg['groups_id_destination']);
-            echo "<tr class='tab_bg_1'>";
-            echo "<td>";
-            if (Session::haveRight('group', UPDATE)) {
-                Html::showMassiveActionCheckBox(__CLASS__, $gg_id);
-            }
-            echo "</td>";
-            echo "<td>" . $group->getLink() . "</td>";
-            echo "</tr>";
+            $groups[] = [
+                'id'       => $gg['id'],
+                'name'     => $group->getLink(),
+                'comment'  => $group->fields['comment'],
+                'itemtype' => self::class,
+            ];
         }
 
-        echo "</table>";
-        if (Session::haveRight('group', UPDATE) && $nb) {
-            if ($nb > 10) {
-                $massiveactionparams['ontop'] = false;
-                Html::showMassiveActions($massiveactionparams);
-            }
-            Html::closeForm();
-        }
+        TemplateRenderer::getInstance()->display('@escalade/group_group.html.twig', [
+            'canedit'             => Session::haveRight('group', UPDATE),
+            'group_id'              => $groups_id,
+            'groups'                => $groups,
+            'massiveactionparams'   => $massiveactionparams ?? [],
+            'formurl'               => PluginEscaladeGroup_Group::getFormURL(),
+            'used'                  => $groups_id_used ?? [],
+            'rand'                  => $rand,
+        ]);
     }
 
     public function getGroups($ticket_id, $removeAlreadyAssigned = true)
     {
-        $groups = $user_groups = $ticket_groups = [];
-
+        $groups = [];
+        $user_groups = [];
+        $ticket_groups = [];
         // get groups for user connected
         $tmp_user_groups  = Group_User::getUserGroups($_SESSION['glpiID']);
         foreach ($tmp_user_groups as $current_group) {
@@ -158,22 +161,23 @@ class PluginEscaladeGroup_Group extends CommonDBRelation
         // To do an escalation, the user must be in a group currently assigned to the ticket
         // or no group is assigned to the ticket
         // TODO : matching with "view all tickets (yes/no) option in profile user"
-        if (!empty($ticket_groups) && count(array_intersect($ticket_groups, $user_groups)) == 0) {
+        if ($ticket_groups !== [] && array_intersect($ticket_groups, $user_groups) === []) {
             return [];
         }
 
         //get all group which we can climb
         $filtering_group = [];
-        if (count($ticket_groups) > 0) {
+        if ($ticket_groups !== []) {
             $group_group = $this->find(['groups_id_source' => $ticket_groups]);
             foreach ($group_group as $current_group) {
                 $filtering_group[$current_group['groups_id_destination']] = $current_group['groups_id_destination'];
             }
+
             $groups = $filtering_group;
         }
 
         //remove already assigned groups
-        if (!empty($ticket_groups) && $removeAlreadyAssigned) {
+        if ($ticket_groups !== [] && $removeAlreadyAssigned) {
             $groups = array_diff_assoc($groups, $ticket_groups);
         }
 
@@ -192,7 +196,7 @@ class PluginEscaladeGroup_Group extends CommonDBRelation
             $groupname = $group_obj->fields['name'];
         }
 
-        if (count($groups) == 0) {
+        if ($groups === []) {
             Group_User::getUserGroups($_SESSION['glpiID']);
         }
 

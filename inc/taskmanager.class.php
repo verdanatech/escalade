@@ -34,7 +34,7 @@ class PluginEscaladeTaskmanager
 
     public static function setTicketTask(array $input): void
     {
-        if (self::$ticket_task === null) {
+        if (!self::$ticket_task instanceof TicketTask) {
             self::$ticket_task = new TicketTask();
         }
 
@@ -55,14 +55,7 @@ class PluginEscaladeTaskmanager
             return false;
         }
 
-        if (
-            isset($_SESSION['plugin_escalade']['ticket_creation'])
-            && $_SESSION['plugin_escalade']['ticket_creation']
-        ) {
-            return false;
-        }
-
-        return true;
+        return !(isset($_SESSION['plugin_escalade']['ticket_creation']) && $_SESSION['plugin_escalade']['ticket_creation']);
     }
 
     public static function addTicketTaskInTimeline(): void
@@ -70,6 +63,7 @@ class PluginEscaladeTaskmanager
         if (!self::canAddEscaladeTicketTask()) {
             return;
         }
+
         self::$ticket_task->add(self::$ticket_task->input);
         self::resetTicketTask();
     }
