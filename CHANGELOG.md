@@ -5,7 +5,9 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
-## [unreleased]
+## [2.9.20] - 2026-06-24
+
+- Fix escape chars
 
 ## [2.9.19] - 2026-27-01
 
@@ -14,6 +16,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Handle mandatory template fields in history button escalation
 - Fix `tag` deletion before escalation using `Escalate button`
 - Fix `label` button color
+- Add param skip_rules
 
 ## [2.9.18] - 2025-30-09
 

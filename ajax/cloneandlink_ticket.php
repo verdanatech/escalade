@@ -45,10 +45,13 @@ if (!isset($_REQUEST['tickets_id'])) {
 }
 
 $ticket = new Ticket();
+
 if ($ticket->getFromDB($_REQUEST['tickets_id'])) {
-    if ($ticket->can($_REQUEST['tickets_id'], READ)) {
-        PluginEscaladeTicket::cloneAndLink($_REQUEST['tickets_id']);
-    } else {
-        Html::displayRightError("The user does not have permission to view this ticket.");
+    if (
+        !$ticket->can($_REQUEST['tickets_id'], READ)
+        || !Ticket::canCreate()
+    ) {
+        Html::displayRightError('You do not have permission to clone this ticket.');
     }
+    PluginEscaladeTicket::cloneAndLink($_REQUEST['tickets_id']);
 }
