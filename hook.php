@@ -85,12 +85,13 @@ function plugin_escalade_install()
          `use_filter_assign_group`                 INT NOT NULL,
          `ticket_last_status`                      INT NOT NULL,
          `remove_requester`                        INT NOT NULL,
+         `task_private`                            INT NOT NULL,
          PRIMARY KEY (`id`)
       ) ENGINE=InnoDB DEFAULT CHARSET={$default_charset} COLLATE={$default_collation} ROW_FORMAT=DYNAMIC;";
         $DB->doQuery($query);
 
         $query = "INSERT INTO glpi_plugin_escalade_configs
-      VALUES (NULL, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 0, 1, 1, 0, 1, 0, '" . Ticket::WAITING . "',0)";
+      VALUES (NULL, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 0, 1, 1, 0, 1, 0, '" . Ticket::WAITING . "',0, 1)";
         $DB->doQuery($query);
     }
 
@@ -390,6 +391,18 @@ function plugin_escalade_install()
         $migration->migrationOneTable('glpi_plugin_escalade_users');
     }
 
+    //Update to 2.10.2
+    // add new fields
+    if (!$DB->fieldExists('glpi_plugin_escalade_configs', 'task_private')) {
+        $migration->addField(
+            'glpi_plugin_escalade_configs',
+            'task_private',
+            'integer',
+            ['after' => 'remove_requester'],
+        );
+        $migration->migrationOneTable('glpi_plugin_escalade_configs');
+    }
+
     return true;
 }
 
@@ -565,7 +578,7 @@ function plugin_escalade_getAddSearchOptions($itemtype)
         $sopt[1881]['table']         = 'glpi_groups';
         $sopt[1881]['field']         = 'completename';
         $sopt[1881]['datatype']      = 'dropdown';
-        $sopt[1881]['name']          = __s("Group concerned by the escalation", "escalade");
+        $sopt[1881]['name']          = __("Group concerned by the escalation", "escalade");
         $sopt[1881]['forcegroupby']  = true;
         $sopt[1881]['massiveaction'] = false;
         $sopt[1881]['condition']     = ['is_assign' => 1];
@@ -583,7 +596,7 @@ function plugin_escalade_getAddSearchOptions($itemtype)
             'id'                 => '1991',
             'table'              => 'glpi_plugin_escalade_histories',
             'field'              => 'id',
-            'name'               => __s("Number of escalations", "escalade"),
+            'name'               => __("Number of escalations", "escalade"),
             'forcegroupby'       => true,
             'usehaving'          => true,
             'datatype'           => 'count',
@@ -597,7 +610,7 @@ function plugin_escalade_getAddSearchOptions($itemtype)
             'id'                 => '1992',
             'table'              => 'glpi_plugin_escalade_histories',
             'field'              => 'counter',
-            'name'               => __s("Number of escalations between two groups", "escalade"),
+            'name'               => __("Number of escalations between two groups", "escalade"),
             'datatype'           => 'integer',
             'joinparams'         => [
                 'jointype'           => 'child',

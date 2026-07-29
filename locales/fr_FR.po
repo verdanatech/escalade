@@ -14,7 +14,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: GLPI Plugin - Escalade\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-11-28 00:47+0000\n"
+"POT-Creation-Date: 2026-04-10 01:18+0000\n"
 "PO-Revision-Date: 2015-09-18 09:48+0000\n"
 "Last-Translator: EpicIT33, 2025\n"
 "Language-Team: French (France) (http://app.transifex.com/teclib/glpi-project-plugin-escalade/language/fr_FR/)\n"
@@ -24,9 +24,13 @@ msgstr ""
 "Language: fr_FR\n"
 "Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
 
+#: templates/user.html.twig hook.php:627 hook.php:646
+msgid "Bypass filtering on the groups assignment"
+msgstr "Outrepasser le filtrage lors de l'assignation de groupes"
+
 #: templates/group_group.html.twig
 msgid "List of groups to escalate"
-msgstr ""
+msgstr "Liste des groupes à escalader"
 
 #: templates/escalade_form.html.twig
 msgid "Escalate ticket"
@@ -40,13 +44,9 @@ msgstr "Commentaire"
 msgid "Assign me as an observer"
 msgstr "M'assigner en tant qu'observateur"
 
-#: templates/user.html.twig hook.php:614 hook.php:633
-msgid "Bypass filtering on the groups assignment"
-msgstr "Outrepasser le filtrage lors de l'assignation de groupes"
-
 #: templates/config.html.twig
 msgid "Group assignment"
-msgstr ""
+msgstr "groupe d'affectation"
 
 #: templates/config.html.twig
 msgid "Remove old assign group on new group assign"
@@ -58,7 +58,7 @@ msgstr "Prendre le groupe du technicien"
 
 #: templates/config.html.twig
 msgid "Show group assign history visually"
-msgstr ""
+msgstr "Afficher l'historique des affectations des groupes"
 
 #: templates/config.html.twig
 msgid "at creation time"
@@ -82,7 +82,7 @@ msgstr "Activer le filtrage sur les groupes d'attribution"
 
 #: templates/config.html.twig
 msgid "User assignment"
-msgstr ""
+msgstr "affectation d'utilisateur"
 
 #: templates/config.html.twig
 msgid "Remove technician(s) on escalation"
@@ -102,11 +102,15 @@ msgstr "M'assigner en tant qu'observateur par défaut"
 
 #: templates/config.html.twig
 msgid "Other"
-msgstr ""
+msgstr "Autre"
 
 #: templates/config.html.twig
 msgid "Escalation history in tasks"
 msgstr "Historique des escalades dans les tâches"
+
+#: templates/config.html.twig
+msgid "Escalation task is private ?"
+msgstr ""
 
 #: templates/config.html.twig
 msgid "Ticket status after an escalation"
@@ -114,27 +118,43 @@ msgstr "Statut du ticket après une escalade"
 
 #: templates/config.html.twig
 msgid "Clone tickets"
-msgstr ""
+msgstr "Cloner le tickets"
 
 #: templates/config.html.twig
 msgid "Close cloned tickets at the same time"
-msgstr ""
+msgstr "Fermer les tickets clonés en même temps"
 
 #: templates/config.html.twig
 msgid "Nota: This feature (clone tickets) is duplicate with the"
-msgstr ""
+msgstr "Remarque : cette fonctionnalité (cloner des tickets) est en double avec la fonctionnalité"
 
 #: templates/config.html.twig
 msgid "plugin. This last has priority."
-msgstr ""
+msgstr "plugin. Ce dernier a la priorité."
 
 #: templates/config.html.twig
 msgid "Display delete button"
 msgstr "Afficher le bouton de suppression"
 
-#: setup.php:174 inc/group_group.class.php:61 inc/user.class.php:168
+#: public/js/cloneandlink_ticket.js.php:40
+msgid "Clone and link"
+msgstr "Cloner et lier"
+
+#: setup.php:174 inc/user.class.php:167 inc/group_group.class.php:61
 msgid "Escalation"
 msgstr "Escalades"
+
+#: hook.php:581
+msgid "Group concerned by the escalation"
+msgstr "Groupe concerné par l'escalade"
+
+#: hook.php:599
+msgid "Number of escalations"
+msgstr "Nombre d'escalades"
+
+#: hook.php:613
+msgid "Number of escalations between two groups"
+msgstr "Nombre d'escalades entre deux groupes"
 
 #: inc/history.class.php:192
 msgid "Reassign the ticket to group"
@@ -155,6 +175,48 @@ msgstr "Tickets à suivre (escaladés)"
 #: inc/history.class.php:308
 msgid "Tickets to close (escalated)"
 msgstr "Tickets à clôturer (escaladés)"
+
+#: inc/ticket.class.php:312
+msgid "Solution provided, back to the group"
+msgstr "Solution apportée, retour vers le groupe"
+
+#: inc/ticket.class.php:380
+msgid "Solution rejected, return to the group"
+msgstr "Solution rejetée, renvoi vers le groupe"
+
+#: inc/ticket.class.php:563 inc/ticket.class.php:660
+#, php-format
+msgid "Escalation to the group %s."
+msgstr "Escalade vers le groupe %s."
+
+#: inc/ticket.class.php:1016
+msgid "Error : get old ticket"
+msgstr "Erreur : erreur récupération ancien ticket"
+
+#: inc/ticket.class.php:1031
+msgid "Error : adding new ticket"
+msgstr "Erreur : ajout du nouveau ticket"
+
+#: inc/ticket.class.php:1050
+msgid "Error : adding link between the two tickets"
+msgstr "Erreur : ajout lien entre les deux tickets"
+
+#: inc/ticket.class.php:1061 inc/ticket.class.php:1095
+#: inc/ticket.class.php:1100
+msgid "This ticket has been cloned from the ticket num"
+msgstr "Ce ticket a été cloné depuis le ticket n°"
+
+#: inc/ticket.class.php:1067
+msgid "Error : adding followups"
+msgstr "Erreur: ajout des suivis"
+
+#: inc/ticket.class.php:1206 inc/ticket.class.php:1207
+msgid "Escalate"
+msgstr "Escalader"
+
+#: inc/ticket.class.php:1328
+msgid "You must select a group."
+msgstr "Vous devez sélectionner un groupe."
 
 #: inc/notification.class.php:83
 msgid "Requester user of the ticket"
@@ -184,63 +246,9 @@ msgstr "Responsable du dernier groupe escaladé du ticket"
 msgid "Solve date modification"
 msgstr "Date de modification de la résolution"
 
-#: inc/ticket.class.php:302
-msgid "Solution provided, back to the group"
-msgstr "Solution apportée, retour vers le groupe"
-
-#: inc/ticket.class.php:370
-msgid "Solution rejected, return to the group"
-msgstr "Solution rejetée, renvoi vers le groupe"
-
-#: inc/ticket.class.php:519 inc/ticket.class.php:616
-#, php-format
-msgid "Escalation to the group %s."
-msgstr "Escalade vers le groupe %s."
-
-#: inc/ticket.class.php:972
-msgid "Error : get old ticket"
-msgstr "Erreur : erreur récupération ancien ticket"
-
-#: inc/ticket.class.php:987
-msgid "Error : adding new ticket"
-msgstr "Erreur : ajout du nouveau ticket"
-
-#: inc/ticket.class.php:1006
-msgid "Error : adding link between the two tickets"
-msgstr "Erreur : ajout lien entre les deux tickets"
-
-#: inc/ticket.class.php:1017 inc/ticket.class.php:1060
-#: inc/ticket.class.php:1065
-msgid "This ticket has been cloned from the ticket num"
-msgstr "Ce ticket a été cloné depuis le ticket n°"
-
-#: inc/ticket.class.php:1023
-msgid "Error : adding followups"
-msgstr "Erreur: ajout des suivis"
-
-#: inc/ticket.class.php:1034
-msgid "Error : adding actors (user)"
-msgstr "Erreur : ajout des acteurs (utilisateur)"
-
-#: inc/ticket.class.php:1044
-msgid "Error : adding actors (group)"
-msgstr "Erreur : ajout des acteurs (groupe)"
-
-#: inc/ticket.class.php:1054
-msgid "Error : adding documents"
-msgstr "Erreur : ajout des documents"
-
-#: inc/ticket.class.php:1171 inc/ticket.class.php:1172
-msgid "Escalate"
-msgstr "Escalader"
-
-#: inc/ticket.class.php:1293
-msgid "You must select a group."
-msgstr "Vous devez sélectionner un groupe."
-
 #: inc/config.class.php:39
 msgid "Escalade"
-msgstr ""
+msgstr "Escalade"
 
 #: inc/config.class.php:44
 msgid "Configuration Escalade plugin"
@@ -248,20 +256,4 @@ msgstr "Configuration du plugin Escalade"
 
 #: inc/config.class.php:139
 msgid "Default (not managed by plugin)"
-msgstr ""
-
-#: hook.php:568
-msgid "Group concerned by the escalation"
-msgstr "Groupe concerné par l'escalade"
-
-#: hook.php:586
-msgid "Number of escalations"
-msgstr "Nombre d'escalades"
-
-#: hook.php:600
-msgid "Number of escalations between two groups"
-msgstr "Nombre d'escalades entre deux groupes"
-
-#: public/js/cloneandlink_ticket.js.php:40
-msgid "Clone and link"
-msgstr "Cloner et lier"
+msgstr "Par défaut (non géré par le plugin)"

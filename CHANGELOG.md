@@ -5,6 +5,46 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [2.10.5] - 2026-07-28
+
+### Fixed
+
+- Fix massive action modal not showing when a group has more than 10 associated groups
+- Strengthen input validation and access checks on ticket escalation actions
+
+## [2.10.4] - 2026-06-24
+
+- Fix escape chars
+
+## [2.10.3] - 2026-06-10
+
+### Fixed
+
+- Fix undefined index
+- Prevent deletion of actors during escalation.
+- Fix Uncaught ReferenceError: __s is not defined
+
+## [2.10.2] - 2026-04-07
+
+### Fixed
+
+- Prevent business rules from triggering twice on tickets
+- Fixed routing issue caused by incorrect trailing slash
+- Fix to rule execution based on group deletion
+
+### Added
+
+- Add task visibility option (`task_private`)
+- Fixed JS error
+
+## [2.9.19] - 2026-27-01
+
+### Fixed
+
+- Handle mandatory template fields in history button escalation
+- Fix `tag` deletion before escalation using `Escalate button`
+- Fix `label` button color
+
 ## [2.10.1] - 2025-12-09
 
 ### Fixed
