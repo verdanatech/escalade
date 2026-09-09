@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [2.10.7] - 2026-08-31
+
+### Fixed
+
+- Fix infinite loop / Gateway Timeout when a ticket's assigned technician and assigned group are changed simultaneously, caused by a synchronous actor removal during `pre_item_update()`
+- Fixed group reassignment to remove previously assigned groups only when using the Escalade reassignment action
+- Fixed `_plugin_escalade_rules_only` being ignored on group assignments, so callers could not opt out of escalade's automatic processing
+- Use item-scoped access check on escalation routes
+
+## [2.10.6] - 2026-07-31
+
+### Fixed
+
+- Fix errors in rights checks during escalation
+
 ## [2.10.5] - 2026-07-28
 
 ### Fixed

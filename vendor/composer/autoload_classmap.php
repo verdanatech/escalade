@@ -7,4 +7,11 @@ $baseDir = dirname($vendorDir);
 
 return array(
     'Composer\\InstalledVersions' => $vendorDir . '/composer/InstalledVersions.php',
+    'GlpiPlugin\\Escalade\\Tests\\EscaladeTestCase' => $baseDir . '/tests/EscaladeTestCase.php',
+    'GlpiPlugin\\Escalade\\Tests\\Units\\EscalationAccessTest' => $baseDir . '/tests/Units/EscalationAccessTest.php',
+    'GlpiPlugin\\Escalade\\Tests\\Units\\GroupEscalationTest' => $baseDir . '/tests/Units/GroupEscalationTest.php',
+    'GlpiPlugin\\Escalade\\Tests\\Units\\NotificationTest' => $baseDir . '/tests/Units/NotificationTest.php',
+    'GlpiPlugin\\Escalade\\Tests\\Units\\TaskMessageTest' => $baseDir . '/tests/Units/TaskMessageTest.php',
+    'GlpiPlugin\\Escalade\\Tests\\Units\\TicketTest' => $baseDir . '/tests/Units/TicketTest.php',
+    'GlpiPlugin\\Escalade\\Tests\\Units\\UserEscalationTest' => $baseDir . '/tests/Units/UserEscalationTest.php',
 );

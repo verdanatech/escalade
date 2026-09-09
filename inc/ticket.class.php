@@ -194,7 +194,11 @@ class PluginEscaladeTicket
                     $item->input['status'] = $_SESSION['glpi_plugins']['escalade']['config']['ticket_last_status'];
                 }
 
-                self::removeAssignUsers($item);
+                // Deferred to pre_item_add (Ticket_User/Group_Ticket): removing here re-enters and loops.
+                $tickets_id = $item->getID();
+                $_SESSION['plugin_escalade']['pending_remove_assign_users'][$tickets_id] = true;
+                // Clears the flag even if the follow-up add never happens.
+                register_shutdown_function(static fn() => self::clearPendingRemoveAssignUsers($tickets_id));
             } elseif (count($old_groups) === count($new_groups)) {
                 $old_group_ids = [];
                 foreach ($old_groups as $old_group) {
@@ -224,7 +228,6 @@ class PluginEscaladeTicket
      */
     public static function item_update(CommonDBTM $item)
     {
-
         if ($_SESSION['glpi_plugins']['escalade']['config']['remove_group']) {
             //solve ticket
             if (isset($item->input['status']) && $item->input['status'] == CommonITILObject::SOLVED) {
@@ -268,6 +271,41 @@ class PluginEscaladeTicket
         }
     }
 
+    /**
+     * Consume pre_item_update()'s pending removal flag before the new tech is inserted (delete-before-add).
+     * @param Ticket_User $item the actor being added
+     */
+    public static function pre_item_add_ticket_user(Ticket_User $item)
+    {
+        if (($item->input['type'] ?? null) != CommonITILActor::ASSIGN) {
+            return $item;
+        }
+
+        $tickets_id = $item->input['tickets_id'] ?? null;
+        if ($tickets_id && !empty($_SESSION['plugin_escalade']['pending_remove_assign_users'][$tickets_id])) {
+            unset($_SESSION['plugin_escalade']['pending_remove_assign_users'][$tickets_id]);
+            self::removeAssignUsers($item);
+
+            // Protect this tech from the group's removeAssignUsers() call coming right after.
+            if (isset($item->input['users_id'])) {
+                $_SESSION['plugin_escalade']['keep_new_assign_users'][$tickets_id][] = $item->input['users_id'];
+                // Clears the flag even if processAfterAddGroup() never fires.
+                register_shutdown_function(static fn() => self::clearKeepNewAssignUsers($tickets_id));
+            }
+        }
+
+        return $item;
+    }
+
+    public static function clearPendingRemoveAssignUsers(int $tickets_id): void
+    {
+        unset($_SESSION['plugin_escalade']['pending_remove_assign_users'][$tickets_id]);
+    }
+
+    public static function clearKeepNewAssignUsers(int $tickets_id): void
+    {
+        unset($_SESSION['plugin_escalade']['keep_new_assign_users'][$tickets_id]);
+    }
 
     /**
      * When a ticket is solved, if group histories exists, assign the first group on the ticket
@@ -494,6 +532,14 @@ class PluginEscaladeTicket
 
     public static function processAfterAddGroup(Group_Ticket $item)
     {
+        // Explicit opt-out for callers that assign a technician group on their own
+        // (other plugins, scripts). Same meaning as in pre_item_update(): escalade
+        // skips its logic entirely, so no group cleanup, no technician unassignment,
+        // no history entry and no automatic status change for this assignment.
+        if (!empty($item->input['_plugin_escalade_rules_only'])) {
+            return;
+        }
+
         $tickets_id = $item->fields['tickets_id'];
         $groups_id = $item->fields['groups_id'];
 
@@ -502,7 +548,16 @@ class PluginEscaladeTicket
         // getFromDB() is required first so isNewItem() returns false and deleted-actor
         // detection runs. _plugin_escalade_rules_only skips escalade logic in pre_item_update.
         // Safety net in case updateActors() above did not already remove old groups.
-        if ($_SESSION['glpi_plugins']['escalade']['config']['remove_group'] == true) {
+        if (
+            $_SESSION['glpi_plugins']['escalade']['config']['remove_group'] == true
+            && (
+                !empty($_SESSION['plugin_escalade']['is_escalation'])
+                || !empty($_SESSION['plugin_escalade']['climb_group'])
+                || !empty($_SESSION['plugin_escalade']['auto_group_assignment'])
+                || !empty($_SESSION['plugin_escalade']['category_group_reassignment'])
+            )
+        ) {
+
             $all_actors = self::getTicketFieldsWithActors($tickets_id, $groups_id);
 
             // Keep only the new group in the assign list (drop old ones).
@@ -536,8 +591,11 @@ class PluginEscaladeTicket
             self::removeAssignGroups($tickets_id, $groups_id);
         }
 
-        // The config is checked in the function.
-        self::removeAssignUsers($item);
+        // Safety net for qualification()'s category-based reassignment, which bypasses pre_item_add hooks.
+        $keep_users_id = $_SESSION['plugin_escalade']['keep_new_assign_users'][$tickets_id] ?? false;
+        unset($_SESSION['plugin_escalade']['keep_new_assign_users'][$tickets_id]);
+        self::removeAssignUsers($item, $keep_users_id);
+
 
         if ($_SESSION['glpi_plugins']['escalade']['config']['ticket_last_status'] != self::MANAGED_BY_CORE) {
             $ticket = new Ticket();
@@ -667,12 +725,22 @@ class PluginEscaladeTicket
             // and wipes them from the ticket regardless of the
             // "Remove requester(s) on escalation" plugin config.
             $ticket = new Ticket();
-            $ticket->update([
-                'id'        => $tickets_id,
-                '_actors'   => self::getTicketFieldsWithActors($tickets_id, $groups_id),
-                'actortype' => CommonITILActor::ASSIGN,
-                'groups_id' => $groups_id,
-            ]);
+
+            // Mark this assignment as an actual Escalade reassignment.
+            // processAfterAddGroup() also runs for normal GLPI group assignments,
+            // so old groups must only be removed for this specific action.
+            $_SESSION['plugin_escalade']['climb_group'] = true;
+
+            try {
+                $ticket->update([
+                    'id'        => $tickets_id,
+                    '_actors'   => self::getTicketFieldsWithActors($tickets_id, $groups_id),
+                    'actortype' => CommonITILActor::ASSIGN,
+                    'groups_id' => $groups_id,
+                ]);
+            } finally {
+                unset($_SESSION['plugin_escalade']['climb_group']);
+            }
         }
 
         if (!$no_redirect) {
@@ -736,10 +804,10 @@ class PluginEscaladeTicket
             return;
         }
 
-        $tickets_id = $item->input['id'] ?? $item->fields['id'];
-
-        if ($item instanceof Group_Ticket) {
+        if ($item instanceof Group_Ticket || $item instanceof Ticket_User) {
             $tickets_id = $item->input['tickets_id'] ?? $item->fields['tickets_id'];
+        } else {
+            $tickets_id = $item->input['id'] ?? $item->fields['id'];
         }
 
         $where_keep = [
@@ -851,12 +919,19 @@ class PluginEscaladeTicket
             //prevent user removal
             $_SESSION['plugin_escalade']['keep_users'][$item->fields['users_id']]
                 = $item->fields['users_id'];
-            //add new group to ticket
-            $group_ticket->add([
-                'tickets_id' => $tickets_id,
-                'groups_id'  => $groups_id,
-                'type'       => CommonITILActor::ASSIGN,
-            ]);
+
+            // Mark this group assignment as an automatic Escalade assignment.
+            $_SESSION['plugin_escalade']['auto_group_assignment'] = true;
+
+            try {
+                $group_ticket->add([
+                    'tickets_id' => $tickets_id,
+                    'groups_id'  => $groups_id,
+                    'type'       => CommonITILActor::ASSIGN,
+                ]);
+            } finally {
+                unset($_SESSION['plugin_escalade']['auto_group_assignment']);
+            }
         } elseif ($_SESSION['glpi_plugins']['escalade']['config']['remove_tech']) {
             self::removeAssignGroups($tickets_id);
         }
@@ -952,7 +1027,14 @@ class PluginEscaladeTicket
             $group_found = $group_ticket->find($group_condition);
             if (empty($group_found)) {
                 //add group to ticket
-                $group_ticket->add($group_condition);
+                $_SESSION['plugin_escalade']['category_group_reassignment'] = true;
+
+                try {
+                    $group_ticket->add($group_condition);
+                } finally {
+                    unset($_SESSION['plugin_escalade']['category_group_reassignment']);
+                }
+
                 //remove old group if needed
                 if ($_SESSION['glpi_plugins']['escalade']['config']['remove_group'] && isset($item->input['_groups_id_assign'])) {
                     foreach ($item->input['_groups_id_assign'] as $idActor => $actor) {
@@ -1100,29 +1182,6 @@ class PluginEscaladeTicket
 
         //all ok
         echo sprintf('{"success":true, "newID":%s}', $newID);
-    }
-
-
-    public static function assign_me($tickets_id)
-    {
-
-        $tu = new Ticket_User();
-        $found = $tu->find([
-            'tickets_id' => $tickets_id,
-            'users_id'   => $_SESSION['glpiID'],
-            'type'       => CommonITILActor::ASSIGN,
-        ]);
-
-        if (empty($found)) {
-            $ticket = new Ticket();
-            $ticket->update([
-                'id'           => $tickets_id,
-                '_itil_assign' => [
-                    'users_id' => $_SESSION['glpiID'],
-                    '_type'    => 'user',
-                ],
-            ]);
-        }
     }
 
     public static function filter_actors(array $params = []): array

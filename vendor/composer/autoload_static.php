@@ -22,6 +22,13 @@ class ComposerStaticInit0bb7734a8837cdd118f20d259d3613e7
 
     public static $classMap = array (
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
+        'GlpiPlugin\\Escalade\\Tests\\EscaladeTestCase' => __DIR__ . '/../..' . '/tests/EscaladeTestCase.php',
+        'GlpiPlugin\\Escalade\\Tests\\Units\\EscalationAccessTest' => __DIR__ . '/../..' . '/tests/Units/EscalationAccessTest.php',
+        'GlpiPlugin\\Escalade\\Tests\\Units\\GroupEscalationTest' => __DIR__ . '/../..' . '/tests/Units/GroupEscalationTest.php',
+        'GlpiPlugin\\Escalade\\Tests\\Units\\NotificationTest' => __DIR__ . '/../..' . '/tests/Units/NotificationTest.php',
+        'GlpiPlugin\\Escalade\\Tests\\Units\\TaskMessageTest' => __DIR__ . '/../..' . '/tests/Units/TaskMessageTest.php',
+        'GlpiPlugin\\Escalade\\Tests\\Units\\TicketTest' => __DIR__ . '/../..' . '/tests/Units/TicketTest.php',
+        'GlpiPlugin\\Escalade\\Tests\\Units\\UserEscalationTest' => __DIR__ . '/../..' . '/tests/Units/UserEscalationTest.php',
     );
 
     public static function getInitializer(ClassLoader $loader)

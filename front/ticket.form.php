@@ -28,6 +28,8 @@
  * -------------------------------------------------------------------------
  */
 
+use Glpi\Exception\Http\AccessDeniedHttpException;
+
 Session::checkLoginUser();
 
 /** @var array $CFG_GLPI */
@@ -38,9 +40,19 @@ if (isset($_POST['escalate'])) {
     $tickets_id = (int) $_POST['tickets_id'];
 
     $ticket = new Ticket();
-    $ticket->check($tickets_id, Ticket::ASSIGN);
 
-    PluginEscaladeTicket::timelineClimbAction($group_id, $tickets_id, $_POST);
+    if (!$ticket->getFromDB($tickets_id) || !$ticket->canAssign() || !$ticket->checkEntity(true)) {
+        throw new AccessDeniedHttpException();
+    }
+
+    // Mark this operation as a real escalation from the Escalade form.
+    $_SESSION['plugin_escalade']['is_escalation'] = true;
+
+    try {
+        PluginEscaladeTicket::timelineClimbAction($group_id, $tickets_id, $_POST);
+    } finally {
+        unset($_SESSION['plugin_escalade']['is_escalation']);
+    }
 
     $track = new Ticket();
 
