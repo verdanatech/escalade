@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [2.10.9] - 2026-11-05
+
+### Fixed
+
+- Fix flaky escalation test on solve/reject-solution data sets
+- CI: fix Psalm cache directory, drop the stray `glpi-project/tools` composer dependency, declare a unique composer autoloader suffix
+- Fix ticket status config being reset to default after each plugin update
+- Fix "Ticket status after an escalation" option being applied when a ticket is created with an assigned group
+- Fix poor contrast of the "Escalate" button label with some themes
+
+## [2.10.8] 2026-09-11
+
+### Fixed
+
+- Fix group escalation when using actor fields
+- Fix the escalation form updating the ticket referenced by the submitted form data instead of the escalated ticket
+- Fix the escalation form applying the submitted ticket fields for users who are not allowed to update the ticket
+
 ## [2.10.7] - 2026-08-31
 
 ### Fixed

@@ -45,14 +45,12 @@ if (isset($_POST['escalate'])) {
         throw new AccessDeniedHttpException();
     }
 
-    // Mark this operation as a real escalation from the Escalade form.
-    $_SESSION['plugin_escalade']['is_escalation'] = true;
-
-    try {
-        PluginEscaladeTicket::timelineClimbAction($group_id, $tickets_id, $_POST);
-    } finally {
-        unset($_SESSION['plugin_escalade']['is_escalation']);
+    // The submitted form details are only applied when the user may update the ticket itself
+    if (!$ticket->canUpdateItem()) {
+        unset($_POST['ticket_details']);
     }
+
+    PluginEscaladeTicket::timelineClimbAction($group_id, $tickets_id, $_POST);
 
     $track = new Ticket();
 
